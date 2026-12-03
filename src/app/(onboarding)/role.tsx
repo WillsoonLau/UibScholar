@@ -1,3 +1,4 @@
+import { useT } from "@/src/context/language";
 import { useRouter } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
@@ -7,6 +8,7 @@ const roles = ["Dosen", "Mahasiswa", "Alumni", "Umum"] as const;
 
 export default function Role() {
   const router = useRouter();
+  const { t } = useT();
 
   return (
     <SafeAreaView className="flex-1 bg-surface px-6">
@@ -17,17 +19,18 @@ export default function Role() {
         >
           <ChevronLeft color="#000" size={22} />
         </Pressable>
-        <Text className="font-poppins-bold text-xl text-primary">Pilih peran kamu</Text>
+        <Text className="font-poppins-bold text-xl text-primary">{t("Pilih peran kamu")}</Text>
       </View>
 
-      <View className="mt-8 gap-4">
+      <View className="mb-6 mt-6 flex-1 gap-3">
         {roles.map((role) => (
           <Pressable
             key={role}
             onPress={() => router.push({ pathname: "/login", params: { role } })}
-            className="h-28 items-center justify-center rounded-3xl bg-white active:opacity-80"
+            style={{ minHeight: 64, maxHeight: 112 }}
+            className="flex-1 items-center justify-center rounded-3xl bg-white active:opacity-80"
           >
-            <Text className="font-poppins-semibold text-base text-primary">{role}</Text>
+            <Text className="font-poppins-semibold text-base text-primary">{t(role)}</Text>
           </Pressable>
         ))}
       </View>

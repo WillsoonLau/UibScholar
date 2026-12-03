@@ -1,8 +1,11 @@
 
+import { tr, useT } from "@/src/context/language";
 import { Image } from "@/src/components/ui/Image";
 import { Input } from "@/src/components/ui/Input";
 import { useAuth } from "@/src/context/auth";
 import { supabase } from "@/src/lib/supabase";
+import { ROLES } from "@/src/types/user";
+import type { Role } from "@/src/types/user";
 import { Stack, router } from "expo-router";
 import {
   useCallback,
@@ -47,6 +50,7 @@ const statusLabel: Record<Status, string> = {
 
 export default function AdminScreen() {
   const { loading } = useAuth();
+  const { t, language } = useT();
 
   const [isAdmin, setIsAdmin] = useState(false);
   const [checking, setChecking] = useState(true);
@@ -56,7 +60,15 @@ export default function AdminScreen() {
   const [search, setSearch] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [selectedRoles, setSelectedRoles] = useState<Record<string, Role>>({});
   const [loadError, setLoadError] = useState("");
+
+  // Peran dari database (huruf kecil) ditampilkan sebagai nama peran yang diterjemahkan.
+  const roleLabel = (value: string) => {
+    const key = value.charAt(0).toUpperCase() + value.slice(1);
+
+    return (ROLES as readonly string[]).includes(key) ? t(key) : value;
+  };
 
   // Verifikasi akses administrator
   const verifyAdmin = useCallback(async () => {
@@ -140,7 +152,7 @@ export default function AdminScreen() {
       setLoadError(
         error instanceof Error
           ? error.message
-          : "Gagal memuat data pengguna."
+          : tr("Gagal memuat data pengguna.")
       );
     } finally {
       setRefreshing(false);
@@ -182,27 +194,51 @@ export default function AdminScreen() {
     };
   }, [isAdmin, load]);
 
-  // Mengubah status pengguna secara langsung
+  // Persetujuan hanya melalui RPC yang memverifikasi hak admin dan email.
+  // Role dan status disimpan dalam satu transaksi di database.
   const changeStatus = async (
     item: Applicant,
     status: "approved" | "rejected"
   ) => {
     if (actionLoading) return;
 
+    const selectedRole = selectedRoles[item.id];
+
+    // Role sementara pada profil pendaftar tidak dianggap sudah ditetapkan.
+    if (status === "approved" && !selectedRole) {
+      setLoadError(
+        language === "en"
+          ? "Select a user role before approving the account."
+          : "Pilih role pengguna sebelum menyetujui akun."
+      );
+      return;
+    }
+
     setActionLoading(item.id);
     setLoadError("");
 
     try {
-      const { error } = await supabase
-        .from("profiles")
-        .update({
-          approval_status: status,
-        })
-        .eq("id", item.id);
+      const { error } = await supabase.rpc(
+        "uibscholar_decide_approval",
+        {
+          p_user_id: item.id,
+          p_decision: status,
+          p_role:
+            status === "approved"
+              ? selectedRole.toLowerCase()
+              : null,
+        }
+      );
 
       if (error) throw error;
 
-      // Perbarui daftar setelah berhasil
+      setSelectedRoles((previous) => {
+        const next = { ...previous };
+        delete next[item.id];
+        return next;
+      });
+
+      // Perbarui daftar setelah berhasil seperti pada dashboard asli.
       await load();
     } catch (error) {
       console.error("CHANGE STATUS ERROR:", error);
@@ -210,7 +246,7 @@ export default function AdminScreen() {
       setLoadError(
         error instanceof Error
           ? error.message
-          : "Gagal memperbarui status pengguna."
+          : tr("Gagal memperbarui status pengguna.")
       );
     } finally {
       setActionLoading(null);
@@ -247,7 +283,7 @@ export default function AdminScreen() {
         />
 
         <Text className="mt-4 font-poppins text-sm text-muted">
-          Memeriksa akses administrator...
+          {t("Memeriksa akses administrator...")}
         </Text>
       </SafeAreaView>
     );
@@ -259,7 +295,7 @@ export default function AdminScreen() {
     <SafeAreaView className="flex-1 bg-surface">
       <Stack.Screen
         options={{
-          title: "Admin Dashboard",
+          title: t("Dasbor Admin"),
           headerShown: false,
         }}
       />
@@ -297,7 +333,7 @@ export default function AdminScreen() {
                 </Text>
 
                 <Text className="font-poppins text-xs text-muted">
-                  Administrator Portal
+                  {t("Portal Administrator")}
                 </Text>
               </View>
 
@@ -310,16 +346,16 @@ export default function AdminScreen() {
 
             {/* Judul */}
             <Text className="font-poppins-bold text-2xl text-black">
-              Admin Dashboard
+              {t("Dasbor Admin")}
             </Text>
 
             <Text className="mb-6 mt-1 font-poppins text-sm text-muted">
-              Kelola verifikasi akun sivitas akademika UIB.
+              {t("Kelola verifikasi akun sivitas akademika UIB.")}
             </Text>
 
             {/* Filter */}
             <Text className="mb-3 font-poppins-medium text-sm text-black">
-              Status Pendaftaran
+              {t("Status Pendaftaran")}
             </Text>
 
             <View className="mb-5 flex-row flex-wrap gap-2">
@@ -343,7 +379,7 @@ export default function AdminScreen() {
                           : "text-muted"
                       }`}
                     >
-                      {statusLabel[status]}
+                      {t(statusLabel[status])}
                     </Text>
                   </Pressable>
                 );
@@ -352,12 +388,12 @@ export default function AdminScreen() {
 
             {/* Search */}
             <Text className="mb-2 font-poppins-medium text-sm text-black">
-              Cari Pengguna
+              {t("Cari Pengguna")}
             </Text>
 
             <View className="mb-4">
               <Input
-                placeholder="Nama, NPM/NIDN, atau email..."
+                placeholder={t("Nama, NPM/NIDN, atau email...")}
                 value={search}
                 onChangeText={setSearch}
                 autoCapitalize="none"
@@ -367,11 +403,11 @@ export default function AdminScreen() {
             {/* Jumlah pengguna */}
             <View className="mb-4 flex-row items-center justify-between">
               <Text className="font-poppins-medium text-base text-black">
-                {statusLabel[filter]}
+                {t(statusLabel[filter])}
               </Text>
 
               <Text className="font-poppins text-xs text-muted">
-                {filtered.length} pengguna
+                {t("{count} pengguna", { count: filtered.length })}
               </Text>
             </View>
 
@@ -392,11 +428,11 @@ export default function AdminScreen() {
             ) : (
               <>
                 <Text className="font-poppins-medium text-base text-black">
-                  Tidak ada pengguna
+                  {t("Tidak ada pengguna")}
                 </Text>
 
                 <Text className="mt-2 text-center font-poppins text-xs text-muted">
-                  Data akan muncul otomatis saat tersedia.
+                  {t("Data akan muncul otomatis saat tersedia.")}
                 </Text>
               </>
             )}
@@ -421,11 +457,15 @@ export default function AdminScreen() {
               <View className="flex-row items-center justify-between">
                 <View className="flex-1 pr-3">
                   <Text className="font-poppins-semibold text-base text-black">
-                    {item.full_name || "Nama belum tersedia"}
+                    {item.full_name || t("Nama belum tersedia")}
                   </Text>
 
                   <Text className="mt-1 font-poppins-medium text-xs text-primary">
-                    {item.role}
+                    {approved
+                      ? roleLabel(item.role)
+                      : language === "en"
+                        ? "Role not assigned"
+                        : "Role belum ditetapkan"}
                   </Text>
                 </View>
 
@@ -447,9 +487,9 @@ export default function AdminScreen() {
                           : "text-red-700"
                     }`}
                   >
-                    {statusLabel[
-                      item.approval_status as Status
-                    ] ?? item.approval_status}
+                    {statusLabel[item.approval_status as Status]
+                      ? t(statusLabel[item.approval_status as Status])
+                      : item.approval_status}
                   </Text>
                 </View>
               </View>
@@ -460,11 +500,11 @@ export default function AdminScreen() {
               <View className="gap-2">
                 <View>
                   <Text className="font-poppins text-[10px] text-muted">
-                    NPM / NIDN / Identitas
+                    {t("NPM / NIDN / Identitas")}
                   </Text>
 
                   <Text className="font-poppins-medium text-sm text-black">
-                    {item.identifier || "Tidak tersedia"}
+                    {item.identifier || t("Tidak tersedia")}
                   </Text>
                 </View>
 
@@ -474,20 +514,20 @@ export default function AdminScreen() {
                   </Text>
 
                   <Text className="font-poppins text-sm text-black">
-                    {item.email || "Tidak tersedia"}
+                    {item.email || t("Tidak tersedia")}
                   </Text>
                 </View>
 
                 {item.created_at && (
                   <View>
                     <Text className="font-poppins text-[10px] text-muted">
-                      Tanggal Pendaftaran
+                      {t("Tanggal Pendaftaran")}
                     </Text>
 
                     <Text className="font-poppins text-xs text-muted">
                       {new Date(
                         item.created_at
-                      ).toLocaleDateString("id-ID", {
+                      ).toLocaleDateString(language === "en" ? "en-US" : "id-ID", {
                         day: "numeric",
                         month: "long",
                         year: "numeric",
@@ -496,6 +536,50 @@ export default function AdminScreen() {
                   </View>
                 )}
               </View>
+
+              {/* Admin menetapkan role sebelum menyetujui akun. */}
+              {(pending || rejected) && (
+                <View className="mt-4">
+                  <Text className="mb-2 font-poppins-medium text-xs text-primary">
+                    {language === "en"
+                      ? "Assign user role"
+                      : "Tetapkan role pengguna"}
+                  </Text>
+
+                  <View className="flex-row flex-wrap gap-2">
+                    {ROLES.map((role) => {
+                      const selected = selectedRoles[item.id] === role;
+
+                      return (
+                        <Pressable
+                          key={role}
+                          onPress={() => {
+                            setSelectedRoles((previous) => ({
+                              ...previous,
+                              [item.id]: role,
+                            }));
+                            setLoadError("");
+                          }}
+                          disabled={!!actionLoading}
+                          className={`rounded-xl border px-3 py-2 ${
+                            selected
+                              ? "border-primary bg-primary"
+                              : "border-gray-200 bg-white"
+                          }`}
+                        >
+                          <Text
+                            className={`font-poppins-medium text-xs ${
+                              selected ? "text-white" : "text-primary"
+                            }`}
+                          >
+                            {t(role)}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              )}
 
               {/* Tombol aksi langsung */}
               <View className="mt-4 flex-row gap-2">
@@ -514,7 +598,7 @@ export default function AdminScreen() {
                       <ActivityIndicator color="#DC2626" />
                     ) : (
                       <Text className="font-poppins-medium text-xs text-red-600">
-                        Cabut Approval
+                        {t("Cabut Persetujuan")}
                       </Text>
                     )}
                   </Pressable>
@@ -534,8 +618,8 @@ export default function AdminScreen() {
                     ) : (
                       <Text className="font-poppins-medium text-xs text-white">
                         {rejected
-                          ? "Setujui Kembali"
-                          : "Setujui"}
+                          ? t("Setujui Kembali")
+                          : t("Setujui")}
                       </Text>
                     )}
                   </Pressable>
@@ -556,7 +640,7 @@ export default function AdminScreen() {
                       <ActivityIndicator color="#DC2626" />
                     ) : (
                       <Text className="font-poppins-medium text-xs text-red-600">
-                        Tolak
+                        {t("Tolak")}
                       </Text>
                     )}
                   </Pressable>

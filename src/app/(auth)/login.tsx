@@ -1,18 +1,14 @@
 
+import { tr, useT } from "@/src/context/language";
 import { Button } from "@/src/components/ui/Button";
 import { Image } from "@/src/components/ui/Image";
 import { Input } from "@/src/components/ui/Input";
 import { useAuth } from "@/src/context/auth";
 import {
-  recoverySupabase,
   supabase,
 } from "@/src/lib/supabase";
-import { IDENTIFIER_LABEL, parseRole } from "@/src/types/user";
-import {
-  Link,
-  useLocalSearchParams,
-  useRouter,
-} from "expo-router";
+import { MAX_FORM_WIDTH, useResponsive } from "@/src/hooks/use-responsive";
+import { Link } from "expo-router";
 import * as ExpoLinking from "expo-linking";
 import { useEffect, useState } from "react";
 import {
@@ -20,6 +16,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   Text,
   View,
 } from "react-native";
@@ -41,14 +38,10 @@ function formatCountdown(seconds: number) {
 }
 
 export default function Login() {
-  const router = useRouter();
+  const { authPadding } = useResponsive();
 
-  const params = useLocalSearchParams<{
-    role?: string;
-  }>();
-
-  const role = parseRole(params.role);
   const { login } = useAuth();
+  const { t } = useT();
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -113,7 +106,6 @@ export default function Login() {
             {
               body: {
                 action: "status",
-                role: role.toLowerCase(),
                 identifier: normalizedIdentifier,
               },
             }
@@ -133,7 +125,7 @@ export default function Login() {
 
           setPassword("");
           setError(
-            "Terlalu banyak percobaan login. Form dikunci sementara."
+            tr("Terlalu banyak percobaan masuk. Form dikunci sementara.")
           );
         } else if (data?.ok) {
           setLockUntil(null);
@@ -150,14 +142,14 @@ export default function Login() {
       active = false;
       clearTimeout(timeout);
     };
-  }, [identifier, role]);
+  }, [identifier]);
 
 
 const onLogin = async () => {
   if (isLocked) return;
 
   if (!identifier.trim() || !password) {
-    setError("Masukkan identitas dan password.");
+    setError(t("Masukkan identitas dan kata sandi."));
     return;
   }
 
@@ -165,7 +157,6 @@ const onLogin = async () => {
 
   try {
     await login({
-      role,
       identifier: identifier.trim(),
       password,
     });
@@ -185,7 +176,7 @@ const onLogin = async () => {
       setLockUntil(Date.now() + retryAfter * 1000);
 
       setError(
-        "Terlalu banyak percobaan login. Form dikunci sementara."
+        t("Terlalu banyak percobaan masuk. Form dikunci sementara.")
       );
 
       return;
@@ -198,9 +189,9 @@ const onLogin = async () => {
       );
 
       setError(
-        `Identitas atau password salah. ${
+        `${t("Identitas atau kata sandi salah.")}${
           remaining > 0
-            ? `Sisa ${remaining} percobaan sebelum form dikunci.`
+            ? ` ${t("Sisa {count} percobaan sebelum form dikunci.", { count: remaining })}`
             : ""
         }`
       );
@@ -213,7 +204,7 @@ const onLogin = async () => {
 
     setError(
       loginError.message ||
-        "Login gagal. Silakan coba kembali."
+        t("Gagal masuk. Silakan coba kembali.")
     );
   }
 };
@@ -229,7 +220,7 @@ const onLogin = async () => {
 
     if (!normalizedIdentifier) {
       setForgotError(
-        `Masukkan ${IDENTIFIER_LABEL[role]} terlebih dahulu.`
+        t("Masukkan username terlebih dahulu.")
       );
       return;
     }
@@ -239,37 +230,46 @@ const onLogin = async () => {
     setForgotLoading(true);
 
     try {
-      const redirectTo = ExpoLinking.createURL(
-        "auth/reset-password",
-        {
-          queryParams: {
-            role,
-          },
-        }
-      );
+      const redirectTo =
+        Platform.OS === "web" && typeof window !== "undefined"
+          ? `${window.location.origin}/auth/reset-password`
+          : ExpoLinking.createURL("auth/reset-password");
 
-      const { error } =
-        await supabase.functions.invoke(
-          "forgot-password",
-          {
+      if (normalizedIdentifier.includes("@")) {
+        // Email, termasuk Admin dan akun pending, ditangani langsung Supabase Auth.
+        // Tidak perlu memeriksa role atau approval.
+        const { error: resetError } =
+          await supabase.auth.resetPasswordForEmail(
+            normalizedIdentifier.toLowerCase(),
+            { redirectTo }
+          );
+
+        if (resetError) throw resetError;
+      } else {
+        // NPM/NIDN tetap memerlukan Edge Function untuk menemukan email akun.
+        const { error: functionError } =
+          await supabase.functions.invoke("forgot-password", {
             body: {
-              role: role.toLowerCase(),
               identifier: normalizedIdentifier,
               redirectTo,
             },
-          }
-        );
+          });
 
-      if (error) throw error;
+        if (functionError) throw functionError;
+      }
 
       setForgotMessage(
-        "Jika identitas tersebut terdaftar, tautan reset password akan dikirim ke email akun kamu. Silakan periksa inbox atau folder spam."
+        t(
+          "Jika identitas tersebut terdaftar, tautan atur ulang kata sandi akan dikirim ke email akun kamu. Silakan periksa kotak masuk atau folder spam."
+        )
       );
     } catch (e) {
       console.error("FORGOT PASSWORD ERROR:", e);
 
       setForgotError(
-        "Permintaan reset password belum dapat diproses. Silakan coba kembali."
+        t(
+          "Permintaan atur ulang kata sandi belum dapat diproses. Silakan coba kembali."
+        )
       );
     } finally {
       setForgotLoading(false);
@@ -286,8 +286,22 @@ const onLogin = async () => {
             ? "padding"
             : undefined
         }
-        className="flex-1 items-center justify-center px-12"
+        className="flex-1"
       >
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            flexGrow: 1,
+            alignItems: "center",
+            justifyContent: "center",
+            paddingHorizontal: authPadding,
+            paddingVertical: 24,
+            width: "100%",
+            maxWidth: MAX_FORM_WIDTH,
+            alignSelf: "center",
+          }}
+        >
         <Image
           className="mb-5 h-[85px] w-[94px] rounded-lg"
           source={require("@/assets/images/logo_uib.webp")}
@@ -300,17 +314,17 @@ const onLogin = async () => {
           </Text>
 
           <Text className="mt-1 font-poppins text-xs text-muted">
-            Masuk sebagai {role}
+            {t("Masuk dengan NPM, NIDN, atau email")}
           </Text>
         </View>
 
         <Text className="mb-4 font-poppins-medium text-lg text-black">
-          Masuk ke Akun Anda
+          {t("Masuk ke Akun Anda")}
         </Text>
 
         <View className="w-full gap-3">
           <Input
-            placeholder={IDENTIFIER_LABEL[role]}
+            placeholder={t("Username (NPM / NIDN / Email)")}
             value={identifier}
             onChangeText={(value) => {
               setIdentifier(value);
@@ -319,13 +333,7 @@ const onLogin = async () => {
               setForgotMessage(undefined);
             }}
             autoCapitalize="none"
-            keyboardType={
-              role === "Umum"
-                ? "email-address"
-                : role === "Dosen"
-                  ? "default"
-                  : "number-pad"
-            }
+            keyboardType="default"
           />
 
           {/* Password terkunci, identitas tetap bisa dilihat. */}
@@ -336,7 +344,7 @@ const onLogin = async () => {
             }}
           >
             <Input
-              placeholder="Password"
+              placeholder={t("Kata sandi")}
               value={password}
               onChangeText={(value) => {
                 setPassword(value);
@@ -359,8 +367,8 @@ const onLogin = async () => {
             <Button
               label={
                 isLocked
-                  ? `Terkunci (${countdown})`
-                  : "Login"
+                  ? t("Terkunci ({countdown})", { countdown })
+                  : t("Masuk")
               }
               onPress={onLogin}
             />
@@ -370,11 +378,11 @@ const onLogin = async () => {
         {isLocked && (
           <View className="mt-3 w-full items-center">
             <Text className="text-center font-poppins-medium text-xs text-red-500">
-              Terlalu banyak percobaan login.
+              {t("Terlalu banyak percobaan masuk.")}
             </Text>
 
             <Text className="mt-1 text-center font-poppins text-xs text-muted">
-              Form dapat digunakan kembali dalam {countdown}.
+              {t("Form dapat digunakan kembali dalam {countdown}.", { countdown })}
             </Text>
           </View>
         )}
@@ -396,8 +404,8 @@ const onLogin = async () => {
 
               <Text className="font-poppins-medium text-xs text-accent">
                 {forgotLoading
-                  ? "Mengirim tautan..."
-                  : "Lupa Password?"}
+                  ? t("Mengirim tautan...")
+                  : t("Lupa kata sandi?")}
               </Text>
             </View>
           </Pressable>
@@ -417,25 +425,21 @@ const onLogin = async () => {
 
         <View className="mt-4 flex-row justify-center">
           <Text className="font-poppins text-sm text-black">
-            Belum punya akun?{" "}
+            {t("Belum punya akun?")}{" "}
           </Text>
 
           <Link
-            href={{
-              pathname: "/register",
-              params: { role },
-            }}
+            href="/register"
             className="font-poppins-medium text-sm text-accent"
           >
-            Daftar
+            {t("Daftar")}
           </Link>
         </View>
 
         <Text className="mt-8 text-center font-poppins text-[11px] text-muted">
-          {role === "Umum"
-            ? "Gunakan email dan password."
-            : "Gunakan identitas kampus dan password."}
+          {t("Gunakan NPM, NIDN, atau email yang terdaftar.")}
         </Text>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

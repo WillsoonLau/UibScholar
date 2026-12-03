@@ -169,10 +169,13 @@ Deno.serve(async (req) => {
   }
 
   if (req.method !== "POST") {
-    return jsonResponse({
-      ok: false,
-      message: "Method not allowed.",
-    }, 405);
+    return jsonResponse(
+      {
+        ok: false,
+        message: "Method not allowed.",
+      },
+      405
+    );
   }
 
   try {
@@ -180,43 +183,34 @@ Deno.serve(async (req) => {
 
     const action = String(body.action ?? "login");
 
-    const role = String(body.role ?? "")
-      .trim()
-      .toLowerCase();
-
+    // Tidak membutuhkan role dari pengguna.
     const identifier = String(body.identifier ?? "")
       .trim()
       .toLowerCase();
 
     const password = String(body.password ?? "");
 
-    const allowedRoles = [
-      "mahasiswa",
-      "alumni",
-      "dosen",
-      "umum",
-    ];
-
     if (
-      !allowedRoles.includes(role) ||
       !identifier ||
       !["login", "status"].includes(action)
     ) {
-      return jsonResponse({
-        ok: false,
-        code: "INVALID_REQUEST",
-        message: "Permintaan login tidak valid.",
-      }, 400);
+      return jsonResponse(
+        {
+          ok: false,
+          code: "INVALID_REQUEST",
+          message: "Permintaan login tidak valid.",
+        },
+        400
+      );
     }
 
-    // Kunci berlaku untuk kombinasi role, identitas, dan IP.
+    // Rate limit berdasarkan username dan IP.
     const clientIp = getClientIp(req);
 
     const rateKey = await createRateKey(
-      `${role}|${identifier}|${clientIp}`
+      `${identifier}|${clientIp}`
     );
 
-    // Cek status lock sebelum memproses password.
     const lockStatus = await getLockStatus(rateKey);
 
     if (lockStatus.locked) {
@@ -228,8 +222,6 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Dipakai aplikasi saat membuka halaman atau
-    // saat identitas pada form berubah.
     if (action === "status") {
       return jsonResponse({
         ok: true,
@@ -238,27 +230,27 @@ Deno.serve(async (req) => {
     }
 
     if (!password) {
-      return jsonResponse({
-        ok: false,
-        code: "INVALID_REQUEST",
-        message: "Password wajib diisi.",
-      }, 400);
+      return jsonResponse(
+        {
+          ok: false,
+          code: "INVALID_REQUEST",
+          message: "Password wajib diisi.",
+        },
+        400
+      );
     }
 
-    // Cari email berdasarkan role dan identitas.
-    let query = supabaseAdmin
+    // Cari akun melalui email, NPM, atau NIDN.
+    // Role tidak menjadi syarat pencarian.
+    const query = supabaseAdmin
       .from("profiles")
-      .select("email")
-      .eq("role", role);
-
-    if (role === "umum") {
-      query = query.eq("email", identifier);
-    } else {
-      query = query.eq("identifier", identifier);
-    }
+      .select("email");
 
     const { data: profile, error: profileError } =
-      await query.maybeSingle();
+      await (identifier.includes("@")
+        ? query.eq("email", identifier)
+        : query.eq("identifier", identifier)
+      ).maybeSingle();
 
     if (profileError) {
       console.error(
@@ -273,7 +265,6 @@ Deno.serve(async (req) => {
     } | null = null;
 
     if (!profileError && profile?.email) {
-      // Client sementara untuk memverifikasi password.
       const authClient = createClient(
         supabaseUrl,
         publishableKey,
@@ -292,15 +283,35 @@ Deno.serve(async (req) => {
           password,
         });
 
+      // Email yang belum diverifikasi tidak dapat login.
+      if (
+        authError &&
+        (
+          authError.code === "email_not_confirmed" ||
+          /email not confirmed|email not verified/i.test(
+            authError.message
+          )
+        )
+      ) {
+        return jsonResponse({
+          ok: false,
+          code: "EMAIL_NOT_VERIFIED",
+          message:
+            "Email belum diverifikasi. Periksa email konfirmasi.",
+        });
+      }
+
       if (!authError && authData.session) {
         session = {
-          access_token: authData.session.access_token,
-          refresh_token: authData.session.refresh_token,
+          access_token:
+            authData.session.access_token,
+          refresh_token:
+            authData.session.refresh_token,
         };
       }
     }
 
-    // Identitas tidak ditemukan atau password salah.
+    // Username tidak ditemukan atau password salah.
     if (!session) {
       const failure = await registerFailure(rateKey);
 
@@ -317,7 +328,8 @@ Deno.serve(async (req) => {
       return jsonResponse({
         ok: false,
         code: "INVALID_CREDENTIALS",
-        message: "Identitas atau password tidak valid.",
+        message:
+          "Identitas atau password tidak valid.",
         remainingAttempts: Math.max(
           0,
           MAX_ATTEMPTS - failure.attempts
@@ -325,8 +337,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Password benar dan tidak sedang dalam masa lock.
-    // Bersihkan hitungan untuk percobaan berikutnya.
+    // Hapus hitungan kegagalan setelah login berhasil.
     const { error: clearError } = await supabaseAdmin
       .from("login_rate_limits")
       .delete()
@@ -346,13 +357,19 @@ Deno.serve(async (req) => {
     });
 
   } catch (error) {
-    console.error("LOGIN WITH LOCK ERROR:", error);
+    console.error(
+      "LOGIN WITH LOCK ERROR:",
+      error
+    );
 
-    return jsonResponse({
-      ok: false,
-      code: "SERVER_ERROR",
-      message:
-        "Layanan login sedang mengalami gangguan. Silakan coba kembali.",
-    }, 500);
+    return jsonResponse(
+      {
+        ok: false,
+        code: "SERVER_ERROR",
+        message:
+          "Layanan login sedang mengalami gangguan. Silakan coba kembali.",
+      },
+      500
+    );
   }
 });

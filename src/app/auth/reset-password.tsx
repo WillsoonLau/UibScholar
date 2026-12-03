@@ -1,9 +1,11 @@
-
+import { useT } from "@/src/context/language";
 import { Button } from "@/src/components/ui/Button";
 import { Image } from "@/src/components/ui/Image";
 import { Input } from "@/src/components/ui/Input";
+import { MAX_FORM_WIDTH, useResponsive } from "@/src/hooks/use-responsive";
 import { recoverySupabase } from "@/src/lib/supabase";
-import type { Role } from "@/src/types/user";
+import type { Session } from "@supabase/supabase-js";
+import * as Linking from "expo-linking";
 import {
   useLocalSearchParams,
   useRouter,
@@ -11,6 +13,9 @@ import {
 import { useState } from "react";
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
   Text,
   View,
 } from "react-native";
@@ -19,7 +24,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 type ResetParams = {
   token_hash?: string | string[];
   type?: string | string[];
-  role?: string | string[];
+  code?: string | string[];
   error?: string | string[];
   error_code?: string | string[];
   error_description?: string | string[];
@@ -33,32 +38,60 @@ function getParam(
     : value ?? "";
 }
 
-function normalizeRole(value: string): Role {
-  const normalized = value.trim().toLowerCase();
+// Ambil parameter yang dikirim Supabase, baik melalui query maupun URL fragment.
+function getRecoveryParams(url: string | null): URLSearchParams {
+  const source = url ?? "";
+  const hashIndex = source.indexOf("#");
+  const questionIndex = source.indexOf("?");
 
-  if (normalized === "mahasiswa") return "Mahasiswa";
-  if (normalized === "alumni") return "Alumni";
-  if (normalized === "dosen") return "Dosen";
+  const query = questionIndex >= 0
+    ? source.slice(
+        questionIndex + 1,
+        hashIndex > questionIndex ? hashIndex : undefined
+      )
+    : "";
+  const fragment = hashIndex >= 0 ? source.slice(hashIndex + 1) : "";
 
-  return "Umum";
+  const result = new URLSearchParams(query);
+  new URLSearchParams(fragment).forEach((value, key) => {
+    result.set(key, value);
+  });
+  return result;
 }
 
 export default function ResetPassword() {
   const router = useRouter();
+  const { authPadding } = useResponsive();
+  const { t } = useT();
 
   const params = useLocalSearchParams<ResetParams>();
+  const incomingUrl = Linking.useURL();
+  const currentUrl = Platform.OS === "web" && typeof window !== "undefined"
+    ? window.location.href
+    : incomingUrl;
+  const linkParams = getRecoveryParams(currentUrl);
 
-  const tokenHash = getParam(params.token_hash);
-  const tokenType = getParam(params.type);
-
-  // Role dipertahankan dari URL email.
-  const role = normalizeRole(getParam(params.role));
+  const tokenHash = getParam(params.token_hash) || linkParams.get("token_hash") || "";
+  const tokenType = getParam(params.type) || linkParams.get("type") || "";
+  const authorizationCode = getParam(params.code) || linkParams.get("code") || "";
+  const accessToken = linkParams.get("access_token") || "";
+  const refreshToken = linkParams.get("refresh_token") || "";
 
   const routeError =
     getParam(params.error_description) ||
-    getParam(params.error);
+    linkParams.get("error_description") ||
+    getParam(params.error) ||
+    linkParams.get("error") ||
+    "";
 
-  const errorCode = getParam(params.error_code);
+  const errorCode = getParam(params.error_code) || linkParams.get("error_code") || "";
+
+  // Token hash dan implicit tokens selalu harus berasal dari link recovery.
+  // Authorization code PKCE kadang tidak menyertakan parameter type.
+  const hasRecoveryToken =
+    (Boolean(tokenHash) && tokenType === "recovery") ||
+    (Boolean(accessToken && refreshToken) && tokenType === "recovery") ||
+    (Boolean(authorizationCode) && (!tokenType || tokenType === "recovery"));
 
   const [verifying, setVerifying] = useState(false);
   const [recoveryReady, setRecoveryReady] = useState(false);
@@ -73,23 +106,23 @@ export default function ResetPassword() {
 
   const passwordChecks = [
     {
-      label: "Minimal 8 karakter",
+      label: t("Minimal 8 karakter"),
       valid: password.length >= 8,
     },
     {
-      label: "Huruf kapital (A-Z)",
+      label: t("Huruf kapital (A-Z)"),
       valid: /[A-Z]/.test(password),
     },
     {
-      label: "Huruf kecil (a-z)",
+      label: t("Huruf kecil (a-z)"),
       valid: /[a-z]/.test(password),
     },
     {
-      label: "Angka (0-9)",
+      label: t("Angka (0-9)"),
       valid: /[0-9]/.test(password),
     },
     {
-      label: "Karakter khusus (!@#$%)",
+      label: t("Karakter khusus (!@#$%)"),
       valid: /[^A-Za-z0-9]/.test(password),
     },
   ];
@@ -103,19 +136,14 @@ export default function ResetPassword() {
     password === confirmPassword;
 
   const backToLogin = () => {
-    router.replace({
-      pathname: "/login",
-      params: {
-        role,
-      },
-    });
+    router.replace("/login");
   };
 
   const onVerifyResetLink = async () => {
-    if (!tokenHash || tokenType !== "recovery") {
+    if (!hasRecoveryToken || routeError || errorCode) {
       setInvalidToken(true);
       setError(
-        "Tautan reset tidak valid. Silakan minta tautan baru."
+        t("Tautan reset tidak valid. Silakan minta tautan baru.")
       );
       return;
     }
@@ -126,17 +154,32 @@ export default function ResetPassword() {
     setError(undefined);
 
     try {
-      const { data, error } =
-        await recoverySupabase.auth.verifyOtp({
+      let session: Session | null = null;
+
+      if (tokenHash) {
+        const { data, error } = await recoverySupabase.auth.verifyOtp({
           token_hash: tokenHash,
           type: "recovery",
         });
+        if (error) throw error;
+        session = data.session;
+      } else if (accessToken && refreshToken) {
+        const { data, error } = await recoverySupabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+        if (error) throw error;
+        session = data.session;
+      } else if (authorizationCode) {
+        const { data, error } =
+          await recoverySupabase.auth.exchangeCodeForSession(authorizationCode);
+        if (error) throw error;
+        session = data.session;
+      }
 
-      if (error) throw error;
-
-      if (!data.session) {
+      if (!session) {
         throw new Error(
-          "Sesi pemulihan tidak berhasil dibuat."
+          t("Sesi pemulihan tidak berhasil dibuat.")
         );
       }
 
@@ -144,15 +187,29 @@ export default function ResetPassword() {
       setInvalidToken(false);
       setError(undefined);
 
-      // Hapus token dari URL, tetapi pertahankan role.
-      router.setParams({
-        token_hash: undefined,
-        type: undefined,
-        error: undefined,
-        error_code: undefined,
-        error_description: undefined,
-        role,
-      });
+      // Jangan biarkan token rahasia tertinggal pada alamat browser.
+      if (Platform.OS === "web" && typeof window !== "undefined") {
+        const cleanUrl = new URL(window.location.href);
+        [
+          "token_hash", "type", "code", "access_token", "refresh_token",
+          "error", "error_code", "error_description",
+        ].forEach((key) => cleanUrl.searchParams.delete(key));
+        cleanUrl.hash = "";
+        window.history.replaceState(
+          window.history.state,
+          "",
+          `${cleanUrl.pathname}${cleanUrl.search}`
+        );
+      } else {
+        router.setParams({
+          token_hash: undefined,
+          type: undefined,
+          code: undefined,
+          error: undefined,
+          error_code: undefined,
+          error_description: undefined,
+        });
+      }
     } catch (e) {
       console.error(
         "VERIFY RESET LINK ERROR:",
@@ -165,7 +222,7 @@ export default function ResetPassword() {
       setError(
         e instanceof Error
           ? e.message
-          : "Tautan tidak valid atau sudah digunakan."
+          : t("Tautan tidak valid atau sudah digunakan.")
       );
     } finally {
       setVerifying(false);
@@ -177,21 +234,21 @@ export default function ResetPassword() {
 
     if (!isPasswordValid) {
       setError(
-        "Password belum memenuhi semua persyaratan."
+        t("Kata sandi belum memenuhi semua persyaratan.")
       );
       return;
     }
 
     if (!isConfirmValid) {
       setError(
-        "Konfirmasi password tidak sesuai."
+        t("Konfirmasi kata sandi tidak sesuai.")
       );
       return;
     }
 
     if (!recoveryReady) {
       setError(
-        "Sesi pemulihan tidak tersedia. Silakan minta tautan baru."
+        t("Sesi pemulihan tidak tersedia. Silakan minta tautan baru.")
       );
       return;
     }
@@ -224,16 +281,12 @@ export default function ResetPassword() {
       setError(
         e instanceof Error
           ? e.message
-          : "Gagal memperbarui password."
+          : t("Gagal memperbarui kata sandi.")
       );
     } finally {
       setSaving(false);
     }
   };
-
-  const hasRecoveryToken =
-    Boolean(tokenHash) &&
-    tokenType === "recovery";
 
   const hasExpiredLink =
     Boolean(routeError) ||
@@ -242,7 +295,24 @@ export default function ResetPassword() {
 
   return (
     <SafeAreaView className="flex-1 bg-surface">
-      <View className="flex-1 items-center justify-center px-12">
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        className="flex-1"
+      >
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            flexGrow: 1,
+            alignItems: "center",
+            justifyContent: "center",
+            paddingHorizontal: authPadding,
+            paddingVertical: 24,
+            width: "100%",
+            maxWidth: MAX_FORM_WIDTH,
+            alignSelf: "center",
+          }}
+        >
         <Image
           className="mb-5 h-[85px] w-[94px] rounded-lg"
           source={require("@/assets/images/logo_uib.webp")}
@@ -255,7 +325,7 @@ export default function ResetPassword() {
           </Text>
 
           <Text className="mt-1 font-poppins text-xs text-muted">
-            Pemulihan Akun
+            {t("Pemulihan Akun")}
           </Text>
         </View>
 
@@ -267,23 +337,24 @@ export default function ResetPassword() {
             />
 
             <Text className="mt-5 text-center font-poppins-medium text-sm text-primary">
-              Memverifikasi tautan pemulihan...
+              {t("Memverifikasi tautan pemulihan...")}
             </Text>
           </View>
         ) : success ? (
           <View className="w-full items-center">
             <Text className="mb-3 text-center font-poppins-medium text-lg text-black">
-              Password Berhasil Diubah
+              {t("Kata Sandi Berhasil Diubah")}
             </Text>
 
             <Text className="mb-6 text-center font-poppins text-sm text-muted">
-              Password akun kamu sudah berhasil diperbarui.
-              Silakan login menggunakan password baru.
+              {t(
+                "Kata sandi akun kamu sudah berhasil diperbarui. Silakan masuk menggunakan kata sandi baru."
+              )}
             </Text>
 
             <View className="w-full">
               <Button
-                label="Kembali ke Login"
+                label={t("Kembali ke Halaman Masuk")}
                 onPress={backToLogin}
               />
             </View>
@@ -292,14 +363,14 @@ export default function ResetPassword() {
           <View className="w-full items-center">
             <Text className="mb-3 text-center font-poppins-medium text-lg text-black">
               {hasExpiredLink
-                ? "Tautan Tidak Valid"
-                : "Verifikasi Pemulihan Akun"}
+                ? t("Tautan Tidak Valid")
+                : t("Verifikasi Pemulihan Akun")}
             </Text>
 
             <Text className="mb-6 text-center font-poppins text-xs text-muted">
               {hasExpiredLink
-                ? "Tautan reset sudah digunakan, tidak valid, atau kedaluwarsa. Silakan minta tautan baru."
-                : "Tekan tombol di bawah untuk memverifikasi tautan dari email sebelum membuat password baru."}
+                ? t("Tautan reset sudah digunakan, tidak valid, atau kedaluwarsa. Silakan minta tautan baru.")
+                : t("Tekan tombol di bawah untuk memverifikasi tautan dari email sebelum membuat kata sandi baru.")}
             </Text>
 
             {error && (
@@ -311,14 +382,14 @@ export default function ResetPassword() {
             {hasRecoveryToken && !hasExpiredLink ? (
               <View className="w-full">
                 <Button
-                  label="Verifikasi Tautan"
+                  label={t("Verifikasi Tautan")}
                   onPress={onVerifyResetLink}
                 />
               </View>
             ) : (
               <View className="w-full">
                 <Button
-                  label="Minta Tautan Baru"
+                  label={t("Minta Tautan Baru")}
                   onPress={backToLogin}
                 />
               </View>
@@ -327,16 +398,16 @@ export default function ResetPassword() {
         ) : (
           <View className="w-full">
             <Text className="mb-2 text-center font-poppins-medium text-lg text-black">
-              Buat Password Baru
+              {t("Buat Kata Sandi Baru")}
             </Text>
 
             <Text className="mb-6 text-center font-poppins text-xs text-muted">
-              Buat password baru yang kuat untuk akun UIBScholar kamu.
+              {t("Buat kata sandi baru yang kuat untuk akun UIBScholar kamu.")}
             </Text>
 
             <View className="gap-3">
               <Input
-                placeholder="Password baru"
+                placeholder={t("Kata sandi baru")}
                 value={password}
                 onChangeText={(value) => {
                   setPassword(value);
@@ -348,7 +419,7 @@ export default function ResetPassword() {
 
               <View className="ml-1 mt-1 gap-2">
                 <Text className="mb-1 font-poppins-medium text-xs text-black">
-                  Persyaratan password:
+                  {t("Persyaratan kata sandi:")}
                 </Text>
 
                 {passwordChecks.map((item, index) => (
@@ -383,12 +454,12 @@ export default function ResetPassword() {
 
               {isPasswordValid && (
                 <Text className="ml-1 font-poppins-medium text-xs text-green-600">
-                  Password memenuhi semua persyaratan.
+                  {t("Kata sandi memenuhi semua persyaratan.")}
                 </Text>
               )}
 
               <Input
-                placeholder="Konfirmasi password baru"
+                placeholder={t("Konfirmasi kata sandi baru")}
                 value={confirmPassword}
                 onChangeText={(value) => {
                   setConfirmPassword(value);
@@ -407,8 +478,8 @@ export default function ResetPassword() {
                   }}
                 >
                   {isConfirmValid
-                    ? "✓ Password cocok."
-                    : "✕ Password belum cocok."}
+                    ? `✓ ${t("Kata sandi cocok.")}`
+                    : `✕ ${t("Kata sandi belum cocok.")}`}
                 </Text>
               )}
             </View>
@@ -423,15 +494,16 @@ export default function ResetPassword() {
               <Button
                 label={
                   saving
-                    ? "Menyimpan..."
-                    : "Simpan Password Baru"
+                    ? t("Menyimpan...")
+                    : t("Simpan Kata Sandi Baru")
                 }
                 onPress={onUpdatePassword}
               />
             </View>
           </View>
         )}
-      </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

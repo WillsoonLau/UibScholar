@@ -4,18 +4,25 @@ import { corsHeaders } from "../_shared/cors.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 
-function getKey(legacyName: string, modernName: string) {
+function getKey(
+  legacyName: string,
+  modernName: string
+): string {
   const legacy = Deno.env.get(legacyName);
+
   if (legacy) return legacy;
 
   const raw = Deno.env.get(modernName);
-  if (!raw) throw new Error(`Missing ${modernName}`);
+
+  if (!raw) {
+    throw new Error(`Missing ${legacyName}/${modernName}`);
+  }
 
   const parsed = JSON.parse(raw);
   const key = parsed.default ?? Object.values(parsed)[0];
 
   if (typeof key !== "string") {
-    throw new Error(`Invalid ${modernName}`);
+    throw new Error(`Invalid key: ${modernName}`);
   }
 
   return key;
@@ -64,7 +71,7 @@ function genericResponse() {
     JSON.stringify({
       success: true,
       message:
-        "Jika identitas tersebut terdaftar, tautan reset password akan dikirim ke email akun.",
+        "Jika akun terdaftar, tautan reset password akan dikirim ke email akun.",
     }),
     {
       status: 200,
@@ -95,69 +102,56 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json();
 
-    const role = String(body.role ?? "")
-      .trim()
-      .toLowerCase();
+    const identifier = String(
+      body?.identifier ?? ""
+    ).trim();
 
-    const identifier = String(body.identifier ?? "")
-      .trim();
+    const redirectTo = String(
+      body?.redirectTo ?? ""
+    ).trim();
 
-    const redirectTo = String(body.redirectTo ?? "")
-      .trim();
-
-    const allowedRoles = [
-      "mahasiswa",
-      "alumni",
-      "dosen",
-      "umum",
-    ];
-
-    if (
-      !allowedRoles.includes(role) ||
-      !identifier ||
-      !redirectTo
-    ) {
+    if (!identifier || !redirectTo) {
       return genericResponse();
     }
 
-    let query = admin
+    // Tidak membaca atau membatasi berdasarkan role.
+    // NPM/NIDN dapat digunakan meskipun akun pending.
+    const isEmail = identifier.includes("@");
+
+    const query = admin
       .from("profiles")
-      .select("email")
-      .eq("role", role);
+      .select("email");
 
-    if (role === "umum") {
-      query = query.eq(
-        "email",
-        identifier.toLowerCase()
-      );
-    } else {
-      query = query.eq(
-        "identifier",
-        identifier
-      );
-    }
+    const { data: profile, error: lookupError } =
+      await (
+        isEmail
+          ? query.eq(
+              "email",
+              identifier.toLowerCase()
+            )
+          : query.eq(
+              "identifier",
+              identifier
+            )
+      ).maybeSingle();
 
-    const { data, error } =
-      await query.maybeSingle();
-
-    if (error) {
+    if (lookupError) {
       console.error(
         "FORGOT PASSWORD LOOKUP ERROR:",
-        error
+        lookupError
       );
 
       return genericResponse();
     }
 
-    if (!data?.email) {
+    if (!profile?.email) {
       return genericResponse();
     }
 
-    // Email dikirim oleh Supabase Auth.
-    // Email asli tidak dikembalikan ke aplikasi.
+    // Supabase Auth mengirim email pemulihan.
     const { error: resetError } =
       await authClient.auth.resetPasswordForEmail(
-        data.email,
+        profile.email,
         {
           redirectTo,
         }
@@ -170,6 +164,7 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Jangan ungkap keberadaan akun ke pemanggil.
     return genericResponse();
 
   } catch (error) {

@@ -1,11 +1,11 @@
 
+import { useT } from "@/src/context/language";
 import { Button } from "@/src/components/ui/Button";
 import { Input } from "@/src/components/ui/Input";
 import { ScreenHeader } from "@/src/components/ui/ScreenHeader";
 import { useAuth } from "@/src/context/auth";
-import { IDENTIFIER_LABEL, parseRole } from "@/src/types/user";
 import { supabase } from "@/src/lib/supabase";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -20,8 +20,8 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Register() {
   const router = useRouter();
-  const role = parseRole(useLocalSearchParams<{ role?: string }>().role);
   const { register } = useAuth();
+  const { t } = useT();
 
   const [name, setName] = useState("");
   const [identifier, setIdentifier] = useState("");
@@ -50,11 +50,7 @@ export default function Register() {
   const emailFormatValid = EMAIL_REGEX.test(normalizedEmail);
 
   const identifierFormatValid =
-    role === "Dosen"
-      ? /^\d{10}$/.test(normalizedIdentifier)
-      : role === "Umum"
-        ? true
-        : /^\d{7}$/.test(normalizedIdentifier);
+    !normalizedIdentifier || /^(\d{7}|\d{10})$/.test(normalizedIdentifier);
 
   const passwordRules = {
     length: password.length >= 8,
@@ -66,46 +62,44 @@ export default function Register() {
   const passwordValid = Object.values(passwordRules).every(Boolean);
   const confirmValid = confirm.length > 0 && confirm === password;
 
-  const nameError = name.trim() ? "" : "Nama lengkap wajib diisi.";
+  const nameError = name.trim() ? "" : t("Nama lengkap wajib diisi.");
 
   const emailError =
     !emailTouched || !email
       ? ""
       : !emailFormatValid
-        ? "Format email tidak valid."
+        ? t("Format email tidak valid.")
         : checkingEmail
-          ? "Memeriksa email..."
+          ? t("Memeriksa email...")
           : emailAvailable === false
-            ? "Email sudah terdaftar."
+            ? t("Email sudah terdaftar.")
             : emailAvailable === null
-              ? "Email belum berhasil diperiksa."
+              ? t("Email belum berhasil diperiksa.")
               : "";
 
   const identifierError =
-    role === "Umum" || !identifierTouched || !identifier
+    !identifierTouched || !identifier
       ? ""
       : !identifierFormatValid
-        ? role === "Dosen"
-          ? "NIDN harus tepat 10 digit angka."
-          : "NPM harus tepat 7 digit angka."
+        ? t("NPM harus 7 digit atau NIDN harus 10 digit.")
         : checkingIdentifier
-          ? `Memeriksa ${IDENTIFIER_LABEL[role]}...`
+          ? t("Memeriksa NPM/NIDN...")
           : identifierAvailable === false
-            ? `${IDENTIFIER_LABEL[role]} sudah terdaftar.`
+            ? t("NPM/NIDN sudah terdaftar.")
             : identifierAvailable === null
-              ? `${IDENTIFIER_LABEL[role]} belum berhasil diperiksa.`
+              ? t("NPM/NIDN belum berhasil diperiksa.")
               : "";
 
   const passwordError =
     !passwordTouched || !password || passwordValid
       ? ""
-      : "Password belum memenuhi semua persyaratan.";
+      : t("Kata sandi belum memenuhi semua persyaratan.");
 
   const confirmError =
     !confirmTouched || !confirm
       ? ""
       : confirm !== password
-        ? "Konfirmasi password tidak sama."
+        ? t("Konfirmasi kata sandi tidak sama.")
         : "";
 
   // VALIDASI EMAIL REALTIME
@@ -149,7 +143,7 @@ export default function Register() {
   useEffect(() => {
     const requestId = ++identifierRequest.current;
 
-    if (role === "Umum" || !identifierFormatValid) {
+    if (!normalizedIdentifier || !identifierFormatValid) {
       setIdentifierAvailable(null);
       setCheckingIdentifier(false);
       return;
@@ -180,17 +174,16 @@ export default function Register() {
     }, 500);
 
     return () => clearTimeout(timer);
-  }, [normalizedIdentifier, role, identifierFormatValid]);
+  }, [normalizedIdentifier, identifierFormatValid]);
 
   const formValid =
     name.trim().length > 0 &&
     emailFormatValid &&
     emailAvailable === true &&
     !checkingEmail &&
-    (role === "Umum" ||
-      (identifierFormatValid &&
-        identifierAvailable === true &&
-        !checkingIdentifier)) &&
+    identifierFormatValid &&
+    (!normalizedIdentifier ||
+      (identifierAvailable === true && !checkingIdentifier)) &&
     passwordValid &&
     confirmValid;
 
@@ -206,14 +199,13 @@ export default function Register() {
         "check_registration_duplicate",
         {
           p_email: normalizedEmail,
-          p_identifier:
-            role === "Umum" ? null : normalizedIdentifier,
+          p_identifier: normalizedIdentifier || null,
         }
       );
 
       if (error || !data) {
         throw new Error(
-          "Gagal memeriksa data registrasi. Coba kembali."
+          t("Gagal memeriksa data registrasi. Coba kembali.")
         );
       }
 
@@ -228,7 +220,6 @@ export default function Register() {
       }
 
       await register({
-        role,
         identifier: normalizedIdentifier,
         password,
         name: name.trim(),
@@ -239,15 +230,14 @@ export default function Register() {
         pathname: "/verify-email",
         params: {
           email: normalizedEmail,
-          role,
         },
       });
     } catch (e) {
       const message =
-        e instanceof Error ? e.message : "Registrasi gagal.";
+        e instanceof Error ? e.message : t("Registrasi gagal.");
 
       console.error("Register error:", e);
-        alert(message);
+      alert(message);
     } finally {
       submitLock.current = false;
       setSubmitting(false);
@@ -280,7 +270,7 @@ export default function Register() {
 
   return (
     <SafeAreaView className="flex-1 bg-surface">
-      <ScreenHeader title="Daftar" />
+      <ScreenHeader title={t("Daftar")} />
 
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -288,17 +278,18 @@ export default function Register() {
       >
         <ScrollView
           contentContainerClassName="px-8 pb-10"
+          contentContainerStyle={{ width: "100%", maxWidth: 480, alignSelf: "center" }}
           keyboardShouldPersistTaps="handled"
         >
           <Text className="mb-4 font-poppins text-sm text-muted">
-            Daftar sebagai {role}
+            {t("Daftar akun baru. Peran akan ditentukan oleh admin setelah verifikasi.")}
           </Text>
 
           <View className="gap-3">
             {/* NAMA */}
             <View>
               <Input
-                placeholder="Nama lengkap"
+                placeholder={t("Nama lengkap")}
                 value={name}
                 onChangeText={setName}
               />
@@ -306,19 +297,14 @@ export default function Register() {
             </View>
 
             {/* NPM / NIDN */}
-            {role !== "Umum" && (
-              <View>
+            <View>
                 <Input
-                  placeholder={IDENTIFIER_LABEL[role]}
+                  placeholder={t("NPM / NIDN (opsional)")}
                   value={identifier}
                   onChangeText={(value) => {
                     const digitsOnly = value.replace(/\D/g, "");
 
-                    setIdentifier(
-                      role === "Dosen"
-                        ? digitsOnly.slice(0, 10)
-                        : digitsOnly.slice(0, 7)
-                    );
+                    setIdentifier(digitsOnly.slice(0, 10));
 
                     setIdentifierTouched(true);
                   }}
@@ -331,17 +317,16 @@ export default function Register() {
                 {identifierAvailable === true &&
                   identifierFormatValid && (
                     <StatusText
-                      message={`${IDENTIFIER_LABEL[role]} tersedia.`}
+                      message={t("NPM/NIDN tersedia.")}
                       success
                     />
                   )}
               </View>
-            )}
 
             {/* EMAIL */}
             <View>
               <Input
-                placeholder="Email"
+                placeholder={t("Email")}
                 value={email}
                 onChangeText={(value) => {
                   setEmail(value);
@@ -354,14 +339,14 @@ export default function Register() {
               <StatusText message={emailError} />
 
               {emailAvailable === true && emailFormatValid && (
-                <StatusText message="Email tersedia." success />
+                <StatusText message={t("Email tersedia.")} success />
               )}
             </View>
 
             {/* PASSWORD */}
             <View>
               <Input
-                placeholder="Password"
+                placeholder={t("Kata sandi")}
                 value={password}
                 onChangeText={(value) => {
                   setPassword(value);
@@ -376,7 +361,7 @@ export default function Register() {
                     passwordRules.length ? "text-green-600" : "text-muted"
                   }`}
                 >
-                  {passwordRules.length ? "✓" : "○"} Minimal 8 karakter
+                  {passwordRules.length ? "✓" : "○"} {t("Minimal 8 karakter")}
                 </Text>
 
                 <Text
@@ -384,7 +369,7 @@ export default function Register() {
                     passwordRules.uppercase ? "text-green-600" : "text-muted"
                   }`}
                 >
-                  {passwordRules.uppercase ? "✓" : "○"} Huruf kapital
+                  {passwordRules.uppercase ? "✓" : "○"} {t("Huruf kapital")}
                 </Text>
 
                 <Text
@@ -392,7 +377,7 @@ export default function Register() {
                     passwordRules.number ? "text-green-600" : "text-muted"
                   }`}
                 >
-                  {passwordRules.number ? "✓" : "○"} Angka
+                  {passwordRules.number ? "✓" : "○"} {t("Angka")}
                 </Text>
 
                 <Text
@@ -400,7 +385,7 @@ export default function Register() {
                     passwordRules.symbol ? "text-green-600" : "text-muted"
                   }`}
                 >
-                  {passwordRules.symbol ? "✓" : "○"} Simbol
+                  {passwordRules.symbol ? "✓" : "○"} {t("Simbol")}
                 </Text>
               </View>
 
@@ -410,7 +395,7 @@ export default function Register() {
             {/* KONFIRMASI PASSWORD */}
             <View>
               <Input
-                placeholder="Konfirmasi password"
+                placeholder={t("Konfirmasi kata sandi")}
                 value={confirm}
                 onChangeText={(value) => {
                   setConfirm(value);
@@ -422,7 +407,7 @@ export default function Register() {
               <StatusText
                 message={
                   confirmError ||
-                  (confirmValid ? "Password cocok." : "")
+                  (confirmValid ? t("Kata sandi cocok.") : "")
                 }
                 success={confirmValid}
               />
@@ -432,7 +417,7 @@ export default function Register() {
           {/* BUTTON */}
           <View className="mt-6">
             <Button
-              label="Daftar"
+              label={t("Daftar")}
               onPress={onSubmit}
               loading={submitting}
               disabled={submitting || !formValid}
