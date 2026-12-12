@@ -42,47 +42,52 @@ export function ResearchCard({
       onPress={selectable ? onToggleSelect : onPress}
       onLongPress={onLongPress}
       style={{
-        borderColor: selectable && selected ? "#1F3F6E" : undefined,
+        borderColor: selectable && selected ? "#203F6E" : "#E6E8EE",
         backgroundColor: selectable && selected ? "#F4F8FD" : "#FFFFFF",
+        shadowColor: "#000",
+        shadowOpacity: 0.12,
+        shadowRadius: 6,
+        shadowOffset: { width: 0, height: 2 },
+        elevation: 3,
       }}
-      className="grow flex-row gap-3 rounded-2xl border border-line bg-white p-3.5 shadow-sm active:opacity-90"
+      className="min-h-[148px] grow flex-row gap-[13px] rounded-[15px] border bg-white p-[10px] active:opacity-90"
     >
-      {/* Kotak Index Jurnal */}
+      {/* Kotak Index Jurnal (Figma: 64x83) */}
       <View
-        style={{ backgroundColor: bgColor, width: 64, height: 96, borderRadius: 12 }}
+        style={{ backgroundColor: bgColor, width: 64, height: 83, borderRadius: 12 }}
         className="items-center justify-center"
       >
-        <Text style={{ color: textColor, fontSize: 22, fontFamily: "Poppins_700Bold", lineHeight: 28 }}>
+        <Text style={{ color: textColor, fontSize: 20, fontFamily: "Poppins_700Bold", lineHeight: 30 }}>
           {abbrev}
         </Text>
       </View>
 
       {/* Konten Informasi Penelitian */}
-      <View className="flex-1 justify-between">
+      <View className="flex-1">
         {/* Judul & Tombol Simpan */}
         <View className="flex-row items-start justify-between gap-2">
           <Text
             numberOfLines={2}
-            className="flex-1 font-poppins-bold text-sm leading-5 text-primary"
+            className="flex-1 font-poppins-bold text-[11px] leading-[15px] text-primary"
           >
             {item.title}
           </Text>
           {selectable ? (
-            <Pressable onPress={onToggleSelect} hitSlop={10} className="p-0.5">
+            <Pressable onPress={onToggleSelect} hitSlop={10}>
               <View
-                className={`h-5 w-5 items-center justify-center rounded border-2 ${
+                className={`h-4 w-4 items-center justify-center rounded border-2 ${
                   selected ? "border-primary bg-primary" : "border-field bg-white"
                 }`}
               >
-                {selected && <Check size={12} color="#FFFFFF" strokeWidth={3} />}
+                {selected && <Check size={10} color="#FFFFFF" strokeWidth={3} />}
               </View>
             </Pressable>
           ) : (
             onToggleSave && (
-              <Pressable onPress={onToggleSave} hitSlop={10} className="p-0.5">
+              <Pressable onPress={onToggleSave} hitSlop={10} className="pr-0.5">
                 <Bookmark
-                  size={19}
-                  color={saved ? "#F5B301" : "#9AA3B2"}
+                  size={15}
+                  color={saved ? "#F5B301" : "#203F6E"}
                   fill={saved ? "#F5B301" : "transparent"}
                 />
               </Pressable>
@@ -90,41 +95,39 @@ export function ResearchCard({
           )}
         </View>
 
-        {/* Penulis (Gaya Sitasi Ilmiah) */}
-        <View className="mt-1.5 flex-row items-center gap-1.5">
-          <User size={12} color="#7A8494" />
-          <Text numberOfLines={1} className="flex-1 font-poppins text-[11px] text-muted">
-            {authorCitation}
-          </Text>
-        </View>
-
-        {/* Institusi */}
-        <View className="mt-0.5 flex-row items-center gap-1.5">
-          <Building2 size={12} color="#7A8494" />
-          <Text numberOfLines={1} className="flex-1 font-poppins text-[11px] text-muted">
-            {item.institution}
-          </Text>
-        </View>
-
-        {/* Indexing & Nama Jurnal Publikasi */}
-        {item.journalIndex ? (
-          <View className="mt-0.5 flex-row items-center gap-1.5">
-            <Award size={12} color="#7A8494" />
-            <Text numberOfLines={1} className="flex-1 font-poppins-semibold text-[11px] text-muted">
-              {indexLabel(item.journalIndex)}
+        {/* Penulis (gaya sitasi), institusi, indexing, jurnal: 9px Medium #999491 */}
+        <View className="mt-2 gap-[3px]">
+          <View className="flex-row items-center gap-[6px]">
+            <User size={9} color="#999491" />
+            <Text numberOfLines={1} className="flex-1 font-poppins-medium text-[9px] text-meta">
+              {authorCitation}
             </Text>
           </View>
-        ) : null}
-        <View className="mt-0.5 flex-row items-center gap-1.5">
-          <BookOpen size={12} color="#7A8494" />
-          <Text numberOfLines={1} className="flex-1 font-poppins text-[11px] text-muted">
-            {item.journal}
-          </Text>
+          <View className="flex-row items-center gap-[6px]">
+            <Building2 size={9} color="#999491" />
+            <Text numberOfLines={1} className="flex-1 font-poppins-medium text-[9px] text-meta">
+              {item.institution}
+            </Text>
+          </View>
+          {item.journalIndex ? (
+            <View className="flex-row items-center gap-[6px]">
+              <Award size={9} color="#999491" />
+              <Text numberOfLines={1} className="flex-1 font-poppins-medium text-[9px] text-meta">
+                {indexLabel(item.journalIndex)}
+              </Text>
+            </View>
+          ) : null}
+          <View className="flex-row items-center gap-[6px]">
+            <BookOpen size={9} color="#999491" />
+            <Text numberOfLines={1} className="flex-1 font-poppins-medium text-[9px] text-meta">
+              {item.journal}
+            </Text>
+          </View>
         </View>
 
         {/* Tanggal Publikasi */}
-        <View className="mt-2 border-t border-line/40 pt-1.5">
-          <Text className="font-poppins text-[10px] text-muted">{formatDate(item.publishedAt)}</Text>
+        <View className="mt-auto border-t border-line/60 pt-[5px]">
+          <Text className="font-poppins-medium text-[8px] text-meta">{formatDate(item.publishedAt)}</Text>
         </View>
       </View>
     </Pressable>

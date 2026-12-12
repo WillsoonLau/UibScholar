@@ -1,3 +1,4 @@
+import { Aurora } from "@/src/components/ui/Aurora";
 
 import { useT } from "@/src/context/language";
 import { Button } from "@/src/components/ui/Button";
@@ -269,7 +270,8 @@ export default function Register() {
     ) : null;
 
   return (
-    <SafeAreaView className="flex-1 bg-surface">
+    <SafeAreaView className="flex-1 bg-white">
+      <Aurora />
       <ScreenHeader title={t("Daftar")} />
 
       <KeyboardAvoidingView

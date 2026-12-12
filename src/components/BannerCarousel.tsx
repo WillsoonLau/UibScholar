@@ -1,27 +1,22 @@
-import { useState } from "react";
-import {
-  FlatList,
-  NativeScrollEvent,
-  NativeSyntheticEvent,
-  Text,
-  View,
-} from "react-native";
-import { useT } from "@/src/context/language";
 import { useResponsive } from "@/src/hooks/use-responsive";
+import { useState } from "react";
+import { FlatList, Image, NativeScrollEvent, NativeSyntheticEvent, View } from "react-native";
 
-// Ganti dengan gambar banner dari Figma bila sudah di-export ke assets/images.
+// Banner iklan dari Figma (343x143 @2x), urutan sama seperti di desain.
 const banners = [
-  { id: "1", title: "Sistem Penilaian Baru", subtitle: "Berlaku mulai semester genap 2025/2026" },
-  { id: "2", title: "Publikasi Terverifikasi", subtitle: "Penelitian diperiksa oleh LPPM UIB" },
+  { id: "1", source: require("../../assets/images/home/banner-1.png") },
+  { id: "2", source: require("../../assets/images/home/banner-2.png") },
+  { id: "3", source: require("../../assets/images/home/banner-3.png") },
 ];
 
-const GAP = 12;
+const GAP = 29; // Figma: jarak antar banner = 372 - 343
+const HEIGHT = 143;
+const RADIUS = 17.63;
 
 export function BannerCarousel() {
-  const { t } = useT();
-  const { contentWidth, isSmall, gridItemWidth } = useResponsive();
-  // HP: satu banner selebar kolom. Tablet: beberapa banner terlihat sekaligus, selebar kartu grid.
-  const itemWidth = gridItemWidth ?? contentWidth - 40; // 40 = padding kiri-kanan Home (px-5)
+  const { contentWidth, gridItemWidth } = useResponsive();
+  // HP: satu banner selebar kolom (maks 343 seperti Figma). Tablet: selebar kartu grid.
+  const itemWidth = gridItemWidth ?? Math.min(343, contentWidth - 54);
   const [index, setIndex] = useState(0);
 
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -29,7 +24,7 @@ export function BannerCarousel() {
   };
 
   return (
-    <View className="mt-5">
+    <View>
       <FlatList
         data={banners}
         keyExtractor={(b) => b.id}
@@ -40,19 +35,23 @@ export function BannerCarousel() {
         ItemSeparatorComponent={() => <View style={{ width: GAP }} />}
         onScroll={onScroll}
         scrollEventThrottle={16}
+        contentContainerStyle={{ paddingHorizontal: gridItemWidth ? 0 : Math.max(0, (contentWidth - 54 - itemWidth) / 2) }}
         renderItem={({ item }) => (
-          <View style={{ width: itemWidth }} className="h-36 justify-center rounded-2xl bg-primary px-5">
-            <Text className={`font-poppins-bold ${isSmall ? "text-xl" : "text-2xl"} text-white`}>{t(item.title)}</Text>
-            <Text className="mt-1 font-poppins text-xs text-white/80">{t(item.subtitle)}</Text>
-          </View>
+          <Image
+            source={item.source}
+            resizeMode="cover"
+            style={{ width: itemWidth, height: HEIGHT, borderRadius: RADIUS }}
+          />
         )}
       />
 
-      <View className="mt-3 flex-row justify-center gap-1.5">
+      {/* Indikator Figma: pil aktif + titik kecil, tinggi 7 */}
+      <View className="mt-[9px] flex-row items-center justify-center gap-[5px]">
         {banners.map((b, i) => (
           <View
             key={b.id}
-            className={`h-1.5 rounded-full ${i === index ? "w-6 bg-primary" : "w-1.5 bg-primary/40"}`}
+            style={{ height: 7, width: i === index ? 26 : 7, borderRadius: 4 }}
+            className={i === index ? "bg-[#1B3A73]" : "bg-[#9FB3D6]"}
           />
         ))}
       </View>

@@ -76,7 +76,7 @@ function MultiSelectContent({
         style={{ maxHeight: "75%" }}
         className="w-full max-w-[560px] self-center rounded-t-3xl bg-white px-5 pb-6 pt-5"
       >
-        <Text className="mb-3 font-poppins-bold text-lg text-primary">{t(label)}</Text>
+        <Text className="mb-1.5 ml-1.5 font-poppins-semibold text-[14px] text-heading">{t(label)}</Text>
 
         {searchable && (
           <View className="mb-2 h-11 flex-row items-center gap-2 rounded-full border border-field bg-white px-4">
@@ -139,7 +139,7 @@ function MultiSelectContent({
               values.length === 0 ? "opacity-40" : ""
             }`}
           >
-            <Text className="font-poppins-semibold text-sm text-black">{t("Hapus Pilihan")}</Text>
+            <Text className="font-poppins-semibold text-sm text-primary">{t("Hapus Pilihan")}</Text>
           </Pressable>
           <Pressable
             onPress={onClose}

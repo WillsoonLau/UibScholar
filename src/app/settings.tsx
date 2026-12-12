@@ -1,3 +1,4 @@
+import { Aurora } from "@/src/components/ui/Aurora";
 import { LogoutDialog } from "@/src/components/ui/LogoutDialog";
 import { ScreenHeader } from "@/src/components/ui/ScreenHeader";
 import { Select } from "@/src/components/ui/Select";
@@ -38,9 +39,10 @@ export default function SettingsScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-surface">
-      <ScreenHeader title={t("Pengaturan")} />
-      <View className="mx-5 mt-2 rounded-2xl bg-white p-4">
+    <SafeAreaView className="flex-1 bg-white">
+      <Aurora />
+      <ScreenHeader flat title={t("Pengaturan")} />
+      <View className="mx-5 mt-2 rounded-[15px] bg-white p-4">
         <Select
           label={t("Bahasa")}
           value={language === "en" ? "English" : "Bahasa Indonesia"}
@@ -49,7 +51,7 @@ export default function SettingsScreen() {
           onChange={(v) => setLanguage(v === "English" ? "en" : "id")}
         />
       </View>
-      <View className="mx-5 mt-3 overflow-hidden rounded-2xl bg-white">
+      <View className="mx-5 mt-3 overflow-hidden rounded-[15px] bg-white">
         <Row icon={<Pencil size={18} color="#1F3F6E" />} label={t("Edit Profil")} onPress={() => router.push("/edit-profile")} />
         <Row icon={<FileText size={18} color="#1F3F6E" />} label={t("Syarat & Ketentuan")} onPress={() => router.push("/terms")} />
         <Row

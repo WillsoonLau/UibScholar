@@ -1,3 +1,4 @@
+import { Aurora } from "@/src/components/ui/Aurora";
 import { useT } from "@/src/context/language";
 import { Button } from "@/src/components/ui/Button";
 import { useResponsive } from "@/src/hooks/use-responsive";
@@ -64,7 +65,8 @@ export default function Onboarding() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-surface px-6">
+    <SafeAreaView className="flex-1 bg-white px-6">
+      <Aurora />
       <Pressable
         onPress={back}
         className="ml-3 mt-3 h-12 w-12 items-center justify-center rounded-full bg-white"

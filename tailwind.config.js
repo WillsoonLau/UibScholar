@@ -6,7 +6,14 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        primary: "#1F3F6E",
+        primary: "#203F6E",
+        heading: "#1B2F79",
+        meta: "#999491",
+        tabmuted: "#787878",
+        hl: "#EAF2FF",
+        brand: "#0E69DE",
+        card: "#E6E8EE",
+        page: "#F3F6FF",
         accent: "#F5B301",
         surface: "#EAF3FB",
         muted: "#7A8494",

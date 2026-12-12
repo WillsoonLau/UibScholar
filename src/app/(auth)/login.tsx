@@ -1,3 +1,4 @@
+import { Aurora } from "@/src/components/ui/Aurora";
 
 import { tr, useT } from "@/src/context/language";
 import { Button } from "@/src/components/ui/Button";
@@ -279,7 +280,8 @@ const onLogin = async () => {
   const countdown = formatCountdown(lockRemaining);
 
   return (
-    <SafeAreaView className="flex-1 bg-surface">
+    <SafeAreaView className="flex-1 bg-white">
+      <Aurora />
       <KeyboardAvoidingView
         behavior={
           Platform.OS === "ios"
@@ -309,7 +311,7 @@ const onLogin = async () => {
         />
 
         <View className="mb-8 items-center">
-          <Text className="font-poppins-bold text-3xl text-primary">
+          <Text className="font-poppins-bold text-[32px] text-primary">
             UIBScholar
           </Text>
 

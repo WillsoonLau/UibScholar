@@ -1,3 +1,4 @@
+import { Aurora } from "@/src/components/ui/Aurora";
 import { Input } from "@/src/components/ui/Input";
 import { LogoutDialog } from "@/src/components/ui/LogoutDialog";
 import { useAuth } from "@/src/context/auth";
@@ -14,7 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 function MenuItem({ icon, label, onPress, danger }: { icon: ReactNode; label: string; onPress: () => void; danger?: boolean }) {
   return (
-    <Pressable onPress={onPress} className="flex-row items-center gap-3 border-b border-line px-4 py-4 active:opacity-70">
+    <Pressable onPress={onPress} className="flex-row items-center gap-3 border-b border-card px-4 py-4 active:opacity-70">
       {icon}
       <Text className={`flex-1 font-poppins-medium text-sm ${danger ? "text-red-600" : "text-primary"}`}>{label}</Text>
       {!danger && <ChevronRight size={18} color="#7A8494" />}
@@ -70,20 +71,21 @@ export default function Profile() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-surface" edges={["top"]}>
+    <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
+      <Aurora />
       <ScrollView
         contentContainerClassName="px-5 pb-32 pt-2"
         contentContainerStyle={{ width: "100%", maxWidth: 640, alignSelf: "center" }}
         showsVerticalScrollIndicator={false}
       >
-        <Text className="font-poppins-bold text-2xl text-primary">{t("Profil")}</Text>
+        <Text className="font-poppins-bold text-[24px] text-primary">{t("Profil")}</Text>
 
-        <View className="mt-5 items-center rounded-2xl bg-white p-6">
-          <View className="h-20 w-20 items-center justify-center rounded-full bg-primary">
+        <View className="mt-5 items-center rounded-[15px] bg-white p-6">
+          <View className="h-20 w-20 items-center justify-center rounded-full bg-heading">
             <Text className="font-poppins-bold text-3xl text-white">{user.name.charAt(0).toUpperCase()}</Text>
           </View>
           <Text className="mt-3 text-center font-poppins-bold text-lg text-primary">{user.name}</Text>
-          <View className="mt-1 rounded-full bg-info-bg px-3 py-1">
+          <View className="mt-1 rounded-full bg-hl px-3.5 py-1">
             <Text className="font-poppins-semibold text-[11px] text-info">{t(user.role)}</Text>
           </View>
           <Text className="mt-2 font-poppins text-xs text-muted">
@@ -94,7 +96,7 @@ export default function Profile() {
         </View>
 
         {/* Bagian ID Google Scholar */}
-        <View className="mt-5 rounded-2xl bg-white p-5">
+        <View className="mt-5 rounded-[15px] bg-white p-5">
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center gap-2">
               <GraduationCap size={18} color="#1F3F6E" />
@@ -169,7 +171,7 @@ export default function Profile() {
           )}
         </View>
 
-        <View className="mt-5 overflow-hidden rounded-2xl bg-white">
+        <View className="mt-5 overflow-hidden rounded-[15px] bg-white">
           <MenuItem icon={<Pencil size={18} color="#1F3F6E" />} label={t("Edit Profil")} onPress={() => router.push("/edit-profile")} />
           <MenuItem icon={<Settings size={18} color="#1F3F6E" />} label={t("Pengaturan")} onPress={() => router.push("/settings")} />
           <MenuItem

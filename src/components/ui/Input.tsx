@@ -2,16 +2,16 @@ import { Eye, EyeOff } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, Text, TextInput, TextInputProps, View } from "react-native";
 
-type Props = TextInputProps & { error?: string; isPassword?: boolean };
+type Props = TextInputProps & { error?: string; isPassword?: boolean; big?: boolean };
 
-export function Input({ error, isPassword, ...props }: Props) {
+export function Input({ error, isPassword, big, ...props }: Props) {
   const [hidden, setHidden] = useState(true);
 
   return (
     <View className="w-full">
       <View
-        style={{ minHeight: 48 }}
-        className={`border border-[#9AA3B2] flex-row items-center rounded-md bg-white px-4 ${
+        style={{ minHeight: big ? 55 : 44 }}
+        className={`border border-[#C9CBD1] flex-row items-center ${big ? "rounded-[18px] px-5" : "rounded-lg px-7"} bg-white ${
           error ? "border border-red-500" : ""
         }`}
       >
