@@ -1,7 +1,6 @@
 import { useT } from "@/src/context/language";
 import { Currency } from "@/src/data/journals";
 import { formatFeeAmount } from "@/src/lib/format";
-import { DollarSign } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 type Props = {
@@ -18,51 +17,32 @@ export function FeeBadge({ amount, currency, compact = false }: Props) {
   const isUsd = currency === "USD";
   const isFree = amount <= 0;
 
-  const badgeBg = isUsd ? "#ECFDF5" : "#EFF6FF";
-  const badgeBorder = isUsd ? "#A7F3D0" : "#BFDBFE";
-  const badgeColor = isUsd ? "#047857" : "#1D4ED8";
-
   const amountText = isFree
     ? `${t("Gratis")} (${isUsd ? "$0" : "Rp 0"})`
-    : isUsd
-      ? `$${formatFeeAmount(amount, "USD")}`
-      : `Rp ${formatFeeAmount(amount, "IDR")}`;
+    : formatFeeAmount(amount, currency);
 
+  // Figma "Tag": pil #EAF2FF, border 0.5px #0E69DE52, teks #0E69DE 9px Bold kapital.
   return (
-    <View className="flex-row flex-wrap items-center gap-1.5">
+    <View className="flex-row flex-wrap items-center gap-[6px]">
       <View
         style={{
-          backgroundColor: badgeBg,
-          borderColor: badgeBorder,
-          borderWidth: 1,
-          borderRadius: 6,
-          paddingHorizontal: compact ? 5 : 6,
-          paddingVertical: compact ? 1 : 2,
-          flexDirection: "row",
+          backgroundColor: "#EAF2FF",
+          borderColor: "#0E69DE52",
+          borderWidth: 0.5,
+          borderRadius: 12,
+          paddingHorizontal: compact ? 8 : 10,
+          height: compact ? 18 : 22,
           alignItems: "center",
-          gap: 2,
+          justifyContent: "center",
         }}
       >
-        {isUsd ? (
-          <DollarSign size={compact ? 10 : 12} color={badgeColor} strokeWidth={2.6} />
-        ) : (
-          <Text
-            style={{
-              color: badgeColor,
-              fontSize: compact ? 9 : 10,
-              fontFamily: "Poppins_700Bold",
-              lineHeight: compact ? 12 : 14,
-            }}
-          >
-            Rp
-          </Text>
-        )}
         <Text
           style={{
-            color: badgeColor,
+            color: "#0E69DE",
             fontSize: compact ? 9 : 10,
             fontFamily: "Poppins_700Bold",
-            lineHeight: compact ? 12 : 14,
+            letterSpacing: 0.45,
+            textTransform: "uppercase",
           }}
         >
           {currency}
@@ -72,7 +52,7 @@ export function FeeBadge({ amount, currency, compact = false }: Props) {
       <Text
         className={
           compact
-            ? "font-poppins-medium text-[11px] text-primary"
+            ? "font-poppins-medium text-[9px] text-primary"
             : "font-poppins-semibold text-sm text-primary"
         }
       >

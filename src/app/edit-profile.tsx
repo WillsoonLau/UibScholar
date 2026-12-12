@@ -1,3 +1,4 @@
+import { Aurora } from "@/src/components/ui/Aurora";
 import { Button } from "@/src/components/ui/Button";
 import { Input } from "@/src/components/ui/Input";
 import { ScreenHeader } from "@/src/components/ui/ScreenHeader";
@@ -16,8 +17,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 function LockedField({ label, value }: { label: string; value: string }) {
   return (
     <View>
-      <Text className="mb-1.5 font-poppins-semibold text-sm text-primary">{label}</Text>
-      <View className="h-12 flex-row items-center justify-between rounded-lg border border-line bg-[#F1F1F6] px-4">
+      <Text className="mb-1.5 font-poppins-semibold text-[14px] text-heading">{label}</Text>
+      <View className="h-[55px] flex-row items-center justify-between rounded-[18px] border border-[#C9CBD1] bg-[#F1F1F6] px-4">
         <Text className="font-poppins text-sm text-muted">{value}</Text>
         <Lock size={16} color="#9AA3B2" />
       </View>
@@ -38,21 +39,22 @@ export default function EditProfile() {
 
   return (
     <SafeAreaView className="flex-1 bg-white">
-      <ScreenHeader title={t("Edit Profil")} />
+      <Aurora />
+      <ScreenHeader flat title={t("Edit Profil")} />
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} className="flex-1">
         <ScrollView contentContainerClassName="gap-4 px-5 pb-10" keyboardShouldPersistTaps="handled">
           <View>
-            <Text className="mb-1.5 font-poppins-semibold text-sm text-primary">{t("Nama")}</Text>
-            <Input placeholder={t("Nama lengkap")} value={name} onChangeText={setName} />
+            <Text className="mb-1.5 font-poppins-semibold text-[14px] text-heading">{t("Nama")}</Text>
+            <Input big placeholder={t("Nama lengkap")} value={name} onChangeText={setName} />
           </View>
           <View>
-            <Text className="mb-1.5 font-poppins-semibold text-sm text-primary">Email</Text>
-            <Input placeholder={t("Email")} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
+            <Text className="mb-1.5 font-poppins-semibold text-[14px] text-heading">Email</Text>
+            <Input big placeholder={t("Email")} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
           </View>
           <Select label={t("Program Studi")} value={program} options={STUDY_PROGRAMS} onChange={setProgram} placeholder={t("Pilih program studi")} allowAll={false} />
           <View>
-            <Text className="mb-1.5 font-poppins-semibold text-sm text-primary">{t("ID Google Scholar")}</Text>
-            <Input
+            <Text className="mb-1.5 font-poppins-semibold text-[14px] text-heading">{t("ID Google Scholar")}</Text>
+            <Input big
               placeholder={t("Contoh: A1B2C3D4E5F6 atau tautan Scholar")}
               value={scholarId}
               onChangeText={setScholarId}

@@ -1,7 +1,7 @@
+import { useT } from "@/src/context/language";
 import { useRouter } from "expo-router";
 import { BookOpen, FileText, GraduationCap, UserSearch } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
-import { useT } from "@/src/context/language";
 
 export function Shortcuts() {
   const router = useRouter();
@@ -16,14 +16,20 @@ export function Shortcuts() {
 
   return (
     <View>
-      <Text className="mb-3 mt-6 font-poppins-bold text-lg text-primary">{t("Pintasan")}</Text>
-      <View className="flex-row justify-between gap-2">
+      <Text className="mb-3 mt-[26px] font-poppins-bold text-lg text-heading">{t("Pintasan")}</Text>
+      <View className="flex-row justify-between">
         {items.map(({ label, Icon, onPress }) => (
-          <Pressable key={label} onPress={onPress} className="flex-1 items-center active:opacity-80">
-            <View className="h-16 w-16 items-center justify-center rounded-2xl border border-line bg-white">
-              <Icon size={28} color="#1F3F6E" />
+          <Pressable key={label} onPress={onPress} className="w-[78px] items-center active:opacity-80">
+            {/* Figma: kotak 64x61, radius ±20, border tipis, ikon di tengah */}
+            <View
+              style={{ height: 61, width: 64, borderRadius: 20, borderColor: "#D9DCE8" }}
+              className="items-center justify-center border bg-white"
+            >
+              <Icon size={26} color="#203F6E" />
             </View>
-            <Text className="mt-1.5 text-center font-poppins text-[11px] text-primary">{t(label)}</Text>
+            <Text className="mt-[6px] text-center font-poppins text-[10px] leading-[15px] text-heading">
+              {t(label)}
+            </Text>
           </Pressable>
         ))}
       </View>

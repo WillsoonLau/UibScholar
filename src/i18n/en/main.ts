@@ -50,7 +50,7 @@ const en: Record<string, string> = {
   "Jurnal tidak ditemukan.": "No journals found.",
 
   // Tersimpan
-  "{n} penelitian di pustaka kamu": "{n} research in your library",
+  "{n} Penelitian Tersimpan": "{n} Saved Research",
   "Belum ada penelitian tersimpan. Ketuk ikon bookmark pada penelitian untuk menyimpannya.":
     "No saved research yet. Tap the bookmark icon on a research item to save it.",
 

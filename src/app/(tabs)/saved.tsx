@@ -8,7 +8,7 @@ import { ExportFormat, exportResearches } from "@/src/lib/export";
 import { useRouter } from "expo-router";
 import { Bookmark } from "lucide-react-native";
 import { useState } from "react";
-import { Alert, FlatList, Text, View } from "react-native";
+import { Alert, FlatList, Image, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function Saved() {
@@ -51,11 +51,39 @@ export default function Saved() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-surface" edges={["top"]}>
-      <View className="px-5 pt-2">
-        <Text className="font-poppins-bold text-2xl text-primary">{t("Tersimpan")}</Text>
+    <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
+      {/* Latar aurora pastel dari Figma */}
+      <Image
+        source={require("../../../assets/images/home/aurora-bg.png")}
+        resizeMode="cover"
+        style={StyleSheet.absoluteFill}
+      />
+
+      {/* Header putih + bayangan: judul 24px, jumlah tersimpan, tombol Pilih / Export */}
+      <View
+        style={{
+          backgroundColor: "#FFFFFF",
+          borderBottomLeftRadius: 3,
+          borderBottomRightRadius: 3,
+          paddingHorizontal: 18,
+          paddingTop: 10,
+          paddingBottom: 14,
+          shadowColor: "#000",
+          shadowOpacity: 0.25,
+          shadowRadius: 8,
+          shadowOffset: { width: 0, height: 0 },
+          elevation: 8,
+          zIndex: 1,
+        }}
+      >
+        <Text
+          style={{ letterSpacing: -0.48, lineHeight: 31 }}
+          className="px-[5px] pb-1 font-poppins-bold text-[24px] text-primary"
+        >
+          {t("Tersimpan")}
+        </Text>
         <SelectionExportBar
-          totalLabel={t("{n} penelitian di pustaka kamu", { n: items.length })}
+          totalLabel={t("{n} Penelitian Tersimpan", { n: items.length })}
           itemCount={items.length}
           selecting={selecting}
           selectedCount={visibleSelectedIds.length}
@@ -90,7 +118,7 @@ export default function Saved() {
             />
           </View>
         )}
-        contentContainerClassName="gap-3 px-5 pb-32"
+        contentContainerClassName="gap-[18px] px-[27px] pb-32 pt-5"
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <View className="mt-20 items-center px-10">

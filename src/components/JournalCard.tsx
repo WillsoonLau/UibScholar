@@ -16,49 +16,50 @@ export function JournalCard({ journal, onPress }: Props) {
   return (
     <Pressable
       onPress={onPress}
-      className="grow flex-row gap-3 rounded-2xl border border-line bg-white p-3.5 shadow-sm active:opacity-90"
+      style={{ borderColor: "#E6E8EE", shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3 }}
+      className="min-h-[148px] grow flex-row gap-[13px] rounded-[15px] border bg-white p-[10px] active:opacity-90"
     >
       {/* Kotak Index Jurnal */}
       <View
-        style={{ backgroundColor: indexColor(journal.index), width: 64, height: 96, borderRadius: 12 }}
+        style={{ backgroundColor: indexColor(journal.index), width: 64, height: 83, borderRadius: 12 }}
         className="items-center justify-center"
       >
-        <Text style={{ color: indexTextColor(journal.index), fontSize: 22, fontFamily: "Poppins_700Bold", lineHeight: 28 }}>
+        <Text style={{ color: indexTextColor(journal.index), fontSize: 20, fontFamily: "Poppins_700Bold", lineHeight: 30 }}>
           {abbreviateJournalIndex(journal.index)}
         </Text>
       </View>
 
-      <View className="flex-1 justify-between">
-        <Text numberOfLines={2} className="font-poppins-bold text-sm leading-5 text-primary">
+      <View className="flex-1">
+        <Text numberOfLines={2} className="font-poppins-bold text-[11px] leading-[15px] text-primary">
           {journal.name}
         </Text>
 
-        <View className="mt-1.5 flex-row items-center gap-1.5">
-          <Building2 size={12} color="#7A8494" />
-          <Text numberOfLines={1} className="flex-1 font-poppins text-[11px] text-muted">
+        <View className="mt-2 flex-row items-center gap-[6px]">
+          <Building2 size={9} color="#999491" />
+          <Text numberOfLines={1} className="flex-1 font-poppins-medium text-[9px] text-meta">
             {journal.publisher}
           </Text>
         </View>
-        <View className="mt-0.5 flex-row items-center gap-1.5">
-          <Award size={12} color="#7A8494" />
-          <Text numberOfLines={1} className="flex-1 font-poppins-semibold text-[11px] text-muted">
+        <View className="mt-[3px] flex-row items-center gap-[6px]">
+          <Award size={9} color="#999491" />
+          <Text numberOfLines={1} className="flex-1 font-poppins-medium text-[9px] text-meta">
             {indexLabel(journal.index)}
           </Text>
         </View>
-        <View className="mt-0.5 flex-row items-center gap-1.5">
-          <BookOpen size={12} color="#7A8494" />
-          <Text numberOfLines={1} className="flex-1 font-poppins text-[11px] text-muted">
+        <View className="mt-[3px] flex-row items-center gap-[6px]">
+          <BookOpen size={9} color="#999491" />
+          <Text numberOfLines={1} className="flex-1 font-poppins-medium text-[9px] text-meta">
             {t(journal.scope)}
           </Text>
         </View>
-        <View className="mt-0.5 flex-row items-center gap-1.5">
-          <Calendar size={12} color="#7A8494" />
-          <Text numberOfLines={1} className="flex-1 font-poppins text-[11px] text-muted">
+        <View className="mt-[3px] flex-row items-center gap-[6px]">
+          <Calendar size={9} color="#999491" />
+          <Text numberOfLines={1} className="flex-1 font-poppins-medium text-[9px] text-meta">
             {formatPublishMonths(journal.publishMonths, t)}
           </Text>
         </View>
 
-        <View className="mt-2 border-t border-line/40 pt-1.5">
+        <View className="mt-auto border-t border-line/60 pt-[5px]">
           <FeeBadge amount={journal.feeAmount} currency={journal.feeCurrency} compact />
         </View>
       </View>

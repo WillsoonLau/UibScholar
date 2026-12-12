@@ -99,7 +99,7 @@ export default function ResearcherProfile() {
       >
         <View className="w-full max-w-[760px] self-center bg-white shadow-xs">
           {/* Cover Banner */}
-          <View className="relative h-48 w-full overflow-hidden bg-[#CBD5E1]">
+          <View className="relative h-[215px] w-full overflow-hidden bg-[#CBD5E1]">
             <Image
               source={require("@/assets/images/campus-uib.jpg")}
               className="h-full w-full"
@@ -114,7 +114,7 @@ export default function ResearcherProfile() {
                 left: 18,
                 zIndex: 10,
               }}
-              className="h-10 w-10 items-center justify-center rounded-full bg-white shadow-md active:opacity-80"
+              className="h-[55px] w-[55px] items-center justify-center rounded-full bg-white shadow-md active:opacity-80"
               hitSlop={8}
             >
               <ChevronLeft size={22} color="#1F3F6E" />
@@ -122,16 +122,16 @@ export default function ResearcherProfile() {
           </View>
 
           {/* Profile Card Overlay */}
-          <View className="-mt-8 rounded-t-[32px] bg-white px-5 pt-0">
+          <View className="-mt-11 rounded-t-[32px] bg-white px-[27px] pt-0">
             {/* Circular Avatar */}
             <View className="-mt-14 items-center">
-              <View className="h-28 w-28 items-center justify-center rounded-full border-4 border-white bg-[#64748B] shadow-md">
-                <User size={54} color="#FFFFFF" />
+              <View className="h-[94px] w-[94px] items-center justify-center rounded-full border-4 border-white bg-[#64748B] shadow-md">
+                <User size={40} color="#FFFFFF" />
               </View>
             </View>
 
             {/* Name */}
-            <Text className="mt-3 text-center font-poppins-bold text-xl text-primary">
+            <Text className="mt-1 text-center font-poppins-bold text-[20px] text-primary">
               {cleanName}
             </Text>
 
@@ -143,34 +143,34 @@ export default function ResearcherProfile() {
 
             {/* Program & Institution */}
             <View className="mt-2 items-center">
-              <Text className="text-center font-poppins text-xs text-muted">
+              <Text className="text-center font-poppins-medium text-[11px] text-meta">
                 {t(first?.studyProgram || "Sistem Informasi")}
               </Text>
-              <Text className="mt-0.5 text-center font-poppins text-xs text-muted">
+              <Text className="mt-0.5 text-center font-poppins-medium text-[11px] text-meta">
                 {first?.institution || "Universitas Internasional Batam"}
               </Text>
             </View>
 
             {/* Stats Row */}
-            <View className="mt-5 flex-row items-center justify-around rounded-2xl bg-surface/40 py-2.5 px-3">
+            <View className="mt-5 flex-row items-center justify-around mx-[11px] rounded-[7px] bg-page py-3">
               <View className="flex-1 items-center">
-                <Text className="font-poppins-bold text-base text-primary">{hIndex}</Text>
-                <Text className="mt-0.5 font-poppins text-[10px] text-muted">{t("H-Index")}</Text>
+                <Text className="font-poppins-bold text-[12px] text-primary">{hIndex}</Text>
+                <Text className="mt-0.5 font-poppins-medium text-[8px] text-meta">{t("H-Index")}</Text>
               </View>
               <View style={{ height: 28, width: 1, backgroundColor: "#D1D5DB" }} />
               <View className="flex-1 items-center">
-                <Text className="font-poppins-bold text-base text-primary">{authorCitations}</Text>
-                <Text className="mt-0.5 font-poppins text-[10px] text-muted">{t("Sitasi Penelitian")}</Text>
+                <Text className="font-poppins-bold text-[12px] text-primary">{authorCitations}</Text>
+                <Text className="mt-0.5 font-poppins-medium text-[8px] text-meta">{t("Sitasi Penelitian")}</Text>
               </View>
               <View style={{ height: 28, width: 1, backgroundColor: "#D1D5DB" }} />
               <View className="flex-1 items-center">
-                <Text className="font-poppins-bold text-base text-primary">{publicationCount}</Text>
-                <Text className="mt-0.5 font-poppins text-[10px] text-muted">{t("Publikasi")}</Text>
+                <Text className="font-poppins-bold text-[12px] text-primary">{publicationCount}</Text>
+                <Text className="mt-0.5 font-poppins-medium text-[8px] text-meta">{t("Publikasi")}</Text>
               </View>
             </View>
 
             {/* Tabs Header */}
-            <View className="mt-6 flex-row border-b border-line">
+            <View className="-mx-[27px] mt-4 flex-row border-b border-card">
               <Pressable
                 onPress={() => setActiveTab("publikasi")}
                 className={`flex-1 items-center pb-3 ${
@@ -178,10 +178,10 @@ export default function ResearcherProfile() {
                 }`}
               >
                 <Text
-                  className={`text-sm ${
+                  className={`text-[11px] ${
                     activeTab === "publikasi"
                       ? "font-poppins-semibold text-primary"
-                      : "font-poppins-medium text-muted"
+                      : "font-poppins-semibold text-tabmuted"
                   }`}
                 >
                   {t("Publikasi")}
@@ -195,10 +195,10 @@ export default function ResearcherProfile() {
                 }`}
               >
                 <Text
-                  className={`text-sm ${
+                  className={`text-[11px] ${
                     activeTab === "tentang"
                       ? "font-poppins-semibold text-primary"
-                      : "font-poppins-medium text-muted"
+                      : "font-poppins-semibold text-tabmuted"
                   }`}
                 >
                   {t("Tentang")}
@@ -208,10 +208,10 @@ export default function ResearcherProfile() {
 
             {/* Tab 1: Publikasi */}
             {activeTab === "publikasi" && (
-              <View className="mt-4">
+              <View className="-mx-[27px] bg-page px-[27px] pb-4 pt-5">
                 {/* Search Bar + Filter Button (sama dengan filter cari artikel) */}
                 <View className="mb-4 flex-row items-center gap-2.5">
-                  <View className="h-11 flex-1 flex-row items-center gap-2 rounded-full border border-line bg-white px-4">
+                  <View className="h-[43px] flex-1 flex-row items-center gap-2 rounded-[14px] border border-card bg-white px-4">
                     <Search size={18} color="#7A8494" />
                     <TextInput
                       value={searchQuery}
@@ -227,7 +227,7 @@ export default function ResearcherProfile() {
                       setDraftFilters(articleFilters);
                       setShowFilter(true);
                     }}
-                    className="h-11 w-11 items-center justify-center rounded-full border border-line bg-white active:opacity-80"
+                    className="h-[43px] w-[43px] items-center justify-center rounded-[14px] border border-card bg-white active:opacity-80"
                     hitSlop={8}
                   >
                     <SlidersHorizontal size={18} color="#1F3F6E" />

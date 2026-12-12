@@ -9,14 +9,20 @@ export function BellButton() {
   const { t } = useT();
   const hasUnread = notifications.some((n) => n.unread);
 
+  // Figma: lingkaran 40x40 (radius 30), border #ECECEC, ikon 24, titik merah #E74C3C.
   return (
     <Pressable
       onPress={() => router.push("/notifications")}
       accessibilityLabel={t("Notifikasi")}
-      className="h-11 w-11 items-center justify-center rounded-xl border border-line bg-white active:opacity-80"
+      style={{ height: 40, width: 40, borderRadius: 30, borderColor: "#ECECEC" }}
+      className="items-center justify-center border bg-white active:opacity-80"
     >
-      <Bell size={20} color="#1F3F6E" />
-      {hasUnread && <View className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-red-500" />}
+      <Bell size={22} color="#203F6E" />
+      {hasUnread && (
+        <View
+          style={{ position: "absolute", top: 8, right: 9, height: 8, width: 8, borderRadius: 4, backgroundColor: "#E74C3C" }}
+        />
+      )}
     </Pressable>
   );
 }

@@ -19,11 +19,11 @@ export function Select({ label, value, options, onChange, placeholder = "Semua",
 
   return (
     <View className="w-full">
-      <Text className="mb-1.5 font-poppins-semibold text-sm text-primary">{t(label)}</Text>
+      <Text className="mb-1.5 font-poppins-semibold text-[14px] text-heading">{t(label)}</Text>
       <Pressable
         onPress={() => setOpen(true)}
         style={{ minHeight: 48 }}
-        className="flex-row items-center justify-between rounded-lg border border-field bg-white px-4 py-2"
+        className="flex-row items-center justify-between min-h-[55px] rounded-[18px] border border-[#C9CBD1] bg-white px-5 py-2"
       >
         <Text className={`font-poppins text-sm ${value ? "text-primary" : "text-muted"}`}>
           {value ? t(value) : t(placeholder)}

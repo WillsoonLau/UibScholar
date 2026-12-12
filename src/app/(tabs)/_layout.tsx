@@ -11,7 +11,7 @@ import {
 } from "lucide-react-native";
 import { useResponsive } from "@/src/hooks/use-responsive";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 
 export default function TabsLayout() {
   const { user, loading } = useAuth();
@@ -65,12 +65,23 @@ export default function TabsLayout() {
         tabBarPosition: "bottom",
         tabBarLabelPosition: "below-icon",
         tabBarAllowFontScaling: false,
-        tabBarActiveTintColor: "#1F3F6E",
-        tabBarInactiveTintColor: "#7A8494",
-        tabBarLabelStyle: {
-          fontFamily: "Poppins_500Medium",
-          fontSize: 10,
-        },
+        tabBarActiveTintColor: "#203F6E",
+        tabBarInactiveTintColor: "#787878",
+        // Figma: label 12px, aktif SemiBold #203F6E, nonaktif Regular #787878.
+        tabBarLabel: ({ focused, color, children }) => (
+          <Text
+            numberOfLines={1}
+            allowFontScaling={false}
+            style={{
+              color,
+              fontSize: 12,
+              lineHeight: 16,
+              fontFamily: focused ? "Poppins_600SemiBold" : "Poppins_400Regular",
+            }}
+          >
+            {children}
+          </Text>
+        ),
         tabBarItemStyle: {
           paddingHorizontal: 2,
         },
@@ -79,14 +90,18 @@ export default function TabsLayout() {
           left: sideMargin,
           right: sideMargin,
           bottom: Math.max(insets.bottom, 12),
-          height: 68,
-          paddingTop: 6,
+          height: 67,
+          paddingTop: 8,
           paddingBottom: 6,
           paddingHorizontal: 6,
-          borderRadius: 24,
+          borderRadius: 25,
           borderTopWidth: 0,
           backgroundColor: "#fff",
-          elevation: 8,
+          elevation: 10,
+          shadowColor: "#000",
+          shadowOpacity: 0.25,
+          shadowRadius: 4.45,
+          shadowOffset: { width: 0, height: 10 },
         },
       }}
     >
@@ -95,7 +110,7 @@ export default function TabsLayout() {
         options={{
           title: t("Beranda"),
           tabBarIcon: ({ color }) => (
-            <House color={color} size={22} />
+            <House color={color} size={24} />
           ),
         }}
       />
@@ -105,7 +120,7 @@ export default function TabsLayout() {
         options={{
           title: t("Jelajahi"),
           tabBarIcon: ({ color }) => (
-            <Search color={color} size={22} />
+            <Search color={color} size={24} />
           ),
         }}
       />
@@ -115,7 +130,7 @@ export default function TabsLayout() {
         options={{
           title: t("Jurnal"),
           tabBarIcon: ({ color }) => (
-            <Newspaper color={color} size={22} />
+            <Newspaper color={color} size={24} />
           ),
         }}
       />
@@ -125,7 +140,7 @@ export default function TabsLayout() {
         options={{
           title: t("Tersimpan"),
           tabBarIcon: ({ color }) => (
-            <BookOpen color={color} size={22} />
+            <BookOpen color={color} size={24} />
           ),
         }}
       />
@@ -135,7 +150,7 @@ export default function TabsLayout() {
         options={{
           title: t("Profil"),
           tabBarIcon: ({ color }) => (
-            <User color={color} size={22} />
+            <User color={color} size={24} />
           ),
         }}
       />

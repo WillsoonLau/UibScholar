@@ -2,7 +2,6 @@ import { JournalFilterFields } from "@/src/components/JournalFilterFields";
 import { SelectionExportBar } from "@/src/components/SelectionExportBar";
 import { FeeBadge } from "@/src/components/ui/FeeBadge";
 import { FilterSheet } from "@/src/components/ui/FilterSheet";
-import { ScreenHeader } from "@/src/components/ui/ScreenHeader";
 import { useFilters } from "@/src/context/filters";
 import { useT } from "@/src/context/language";
 import { Journal } from "@/src/data/journals";
@@ -25,7 +24,7 @@ import {
 import { useRouter } from "expo-router";
 import { Calendar, Check, GitCompare, Search, SlidersHorizontal } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
-import { Alert, FlatList, Pressable, Text, TextInput, View } from "react-native";
+import { Alert, FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const GROUPS = ["Semua", "Scopus", "Sinta"] as const;
@@ -91,18 +90,50 @@ export default function JurnalList() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-surface" edges={["top"]}>
-      <ScreenHeader title={t("Daftar Jurnal")} hideBack />
-      <View className="px-5">
-        <View className="mb-3 flex-row items-center gap-3">
-          <View className="h-12 flex-1 flex-row items-center gap-2 rounded-2xl bg-white px-4">
-            <Search size={18} color="#1F3F6E" />
+    <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
+      {/* Latar aurora pastel dari Figma */}
+      <Image
+        source={require("../../../assets/images/home/aurora-bg.png")}
+        resizeMode="cover"
+        style={StyleSheet.absoluteFill}
+      />
+
+      {/* Header putih + bayangan: judul 24px, pencarian 43px, chip Semua/Scopus/Sinta */}
+      <View
+        style={{
+          backgroundColor: "#FFFFFF",
+          borderBottomLeftRadius: 3,
+          borderBottomRightRadius: 3,
+          paddingHorizontal: 18,
+          paddingTop: 10,
+          paddingBottom: 12,
+          shadowColor: "#000",
+          shadowOpacity: 0.25,
+          shadowRadius: 8,
+          shadowOffset: { width: 0, height: 0 },
+          elevation: 8,
+          zIndex: 1,
+        }}
+      >
+        <Text
+          style={{ letterSpacing: -0.48, lineHeight: 31 }}
+          className="px-[5px] font-poppins-bold text-[24px] text-primary"
+        >
+          {t("Daftar Jurnal")}
+        </Text>
+
+        <View className="mt-[10px] flex-row items-center gap-[7px]">
+          <View
+            style={{ height: 43, borderColor: "#B9BCC4" }}
+            className="flex-1 flex-row items-center gap-[12px] rounded-full border bg-white px-[14px]"
+          >
+            <Search size={18} color="#1B2F79" />
             <TextInput
               value={query}
               onChangeText={setQuery}
               placeholder={t("Cari jurnal, penerbit, atau topik...")}
-              placeholderTextColor="#9AA3B2"
-              className="flex-1 font-poppins text-sm text-primary"
+              placeholderTextColor="#898A8D"
+              className="flex-1 font-poppins-medium text-[13px] text-primary"
             />
           </View>
           <Pressable
@@ -110,9 +141,10 @@ export default function JurnalList() {
               setDraftFilters(journalFilters);
               setShowFilter(true);
             }}
-            className="h-12 w-12 items-center justify-center rounded-2xl bg-white active:opacity-80"
+            style={{ height: 43, width: 43, borderRadius: 16, borderColor: "#B9BCC4" }}
+            className="items-center justify-center border bg-white active:opacity-80"
           >
-            <SlidersHorizontal size={18} color="#1F3F6E" />
+            <SlidersHorizontal size={20} color="#1B2F79" />
             {activeFilterCount > 0 && (
               <View className="absolute -right-1 -top-1 h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1">
                 <Text className="font-poppins-bold text-[10px] text-primary">{activeFilterCount}</Text>
@@ -121,16 +153,22 @@ export default function JurnalList() {
           </Pressable>
         </View>
 
-        <View className="flex-row gap-2">
+        <View className="mt-[10px] flex-row gap-[9px]">
           {GROUPS.map((g) => (
             <Pressable
               key={g}
               onPress={() => setGroup(g)}
-              className={`rounded-full border px-4 py-1.5 ${
-                group === g ? "border-primary bg-primary" : "border-line bg-white"
-              }`}
+              style={{
+                height: 28,
+                minWidth: 66,
+                borderColor: group === g ? "#203F6E" : "#B9BCC4",
+                backgroundColor: group === g ? "#203F6E" : "#FFFFFF",
+              }}
+              className="items-center justify-center rounded-full border px-4"
             >
-              <Text className={`font-poppins-medium text-xs ${group === g ? "text-white" : "text-muted"}`}>
+              <Text
+                className={`text-xs ${group === g ? "font-poppins-semibold text-white" : "font-poppins-medium text-primary"}`}
+              >
                 {t(g)}
               </Text>
             </Pressable>
@@ -156,7 +194,8 @@ export default function JurnalList() {
         numColumns={columns}
         columnWrapperStyle={columns > 1 ? { gap: gridGap } : undefined}
         keyExtractor={(j) => j.id}
-        contentContainerClassName="gap-3 px-5 pb-32"
+        contentContainerClassName="gap-[18px] px-[27px] pb-32 pt-5"
+        showsVerticalScrollIndicator={false}
         renderItem={({ item }) => {
           const isSelected = selectedIds.includes(item.id);
           return (
@@ -172,67 +211,78 @@ export default function JurnalList() {
                   if (!isSelected) toggleSelect(item.id);
                 }}
                 style={{
-                  borderColor: selecting && isSelected ? "#1F3F6E" : undefined,
+                  borderColor: selecting && isSelected ? "#203F6E" : "#E6E8EE",
                   backgroundColor: selecting && isSelected ? "#F4F8FD" : "#FFFFFF",
+                  shadowColor: "#000",
+                  shadowOpacity: 0.12,
+                  shadowRadius: 6,
+                  shadowOffset: { width: 0, height: 2 },
+                  elevation: 3,
                 }}
-                className="grow rounded-2xl border border-line bg-white p-3.5 active:opacity-90"
+                className="grow rounded-[15px] border bg-white p-[11px] active:opacity-90"
               >
-                <View className="flex-row items-start gap-3">
+                <View className="flex-row items-start gap-[13px]">
                   <View
                     style={{
                       backgroundColor: indexColor(item.index),
-                      width: 56,
-                      height: 56,
-                      borderRadius: 12,
+                      width: 64,
+                      height: 64,
+                      borderRadius: 14,
                       alignItems: "center",
                       justifyContent: "center",
                     }}
                   >
-                    <Text style={{ color: indexTextColor(item.index), fontSize: 18, fontFamily: "Poppins_700Bold" }}>
+                    <Text style={{ color: indexTextColor(item.index), fontSize: 20, lineHeight: 30, fontFamily: "Poppins_700Bold" }}>
                       {abbreviateJournalIndex(item.index)}
                     </Text>
                   </View>
                   <View className="flex-1">
-                    <Text numberOfLines={2} className="font-poppins-bold text-sm leading-5 text-primary">
+                    <Text numberOfLines={2} className="font-poppins-bold text-[11px] leading-[15px] text-primary">
                       {item.name}
                     </Text>
-                    <Text className="font-poppins text-[11px] text-muted">
+                    <Text className="mt-[3px] font-poppins text-[9px] text-meta">
                       {indexLabel(item.index)} · {t(item.scope)}
                     </Text>
                   </View>
                   {selecting ? (
-                    <Pressable onPress={() => toggleSelect(item.id)} hitSlop={10} className="p-0.5">
+                    <Pressable onPress={() => toggleSelect(item.id)} hitSlop={10}>
                       <View
-                        className={`h-5 w-5 items-center justify-center rounded border-2 ${
+                        className={`h-4 w-4 items-center justify-center rounded border-2 ${
                           isSelected ? "border-primary bg-primary" : "border-field bg-white"
                         }`}
                       >
-                        {isSelected && <Check size={12} color="#FFFFFF" strokeWidth={3} />}
+                        {isSelected && <Check size={10} color="#FFFFFF" strokeWidth={3} />}
                       </View>
                     </Pressable>
                   ) : null}
                 </View>
 
-                <Text numberOfLines={1} className="mt-2 font-poppins text-[11px] text-muted">
+                <Text numberOfLines={1} className="mt-2 font-poppins text-[9px] text-meta">
                   {item.publisher}
                 </Text>
 
-                <View className="mt-1 flex-row items-center gap-1.5">
-                  <Calendar size={12} color="#7A8494" />
-                  <Text numberOfLines={1} className="flex-1 font-poppins text-[11px] text-muted">
+                <View className="mt-[5px] flex-row items-center gap-[5px]">
+                  <Calendar size={9} color="#999491" />
+                  <Text numberOfLines={1} className="flex-1 font-poppins text-[9px] text-meta">
                     {formatPublishMonths(item.publishMonths, t)}
                   </Text>
                 </View>
 
-                <View className="mt-1.5 flex-row flex-wrap items-center gap-2">
+                <View className="mt-[8px] flex-row flex-wrap items-center gap-[6px]">
                   <FeeBadge amount={item.feeAmount} currency={item.feeCurrency} compact />
-                  <Text className="font-poppins text-[10px] text-muted">· {t(item.accessType)}</Text>
+                  <Text className="font-poppins text-[9px] text-meta">· {t(item.accessType)}</Text>
                 </View>
 
-                <View className="mt-2 flex-row flex-wrap gap-1.5">
+                <View className="mt-[8px] flex-row flex-wrap gap-[5px]">
                   {item.topics.slice(0, 4).map((topic) => (
-                    <View key={topic} className="rounded-full bg-[#E8F1FD] px-2 py-0.5">
-                      <Text className="font-poppins text-[9px] text-[#1A6FE0]">{t(topic)}</Text>
+                    <View
+                      key={topic}
+                      style={{ borderColor: "#0E69DE33", borderWidth: 0.5 }}
+                      className="rounded-full bg-hl px-[6px] py-[2px]"
+                    >
+                      <Text className="font-poppins-medium text-[7px] uppercase tracking-[0.3px] text-brand">
+                        {t(topic)}
+                      </Text>
                     </View>
                   ))}
                 </View>
@@ -240,10 +290,11 @@ export default function JurnalList() {
                 {!selecting && (
                   <Pressable
                     onPress={() => router.push({ pathname: "/compare", params: { j: item.id } })}
-                    className="mt-3 flex-row items-center justify-center gap-1.5 self-start rounded-lg border border-primary px-3 py-1.5 active:opacity-80"
+                    style={{ height: 29, borderColor: "#D5DAE6", borderRadius: 10 }}
+                    className="mt-[10px] flex-row items-center justify-center gap-[7px] self-start border bg-white px-[12px] active:opacity-80"
                   >
-                    <GitCompare size={13} color="#1F3F6E" />
-                    <Text className="font-poppins-semibold text-[11px] text-primary">
+                    <GitCompare size={14} color="#203F6E" />
+                    <Text className="font-poppins-semibold text-[10px] text-primary">
                       {t("Bandingkan Jurnal")}
                     </Text>
                   </Pressable>

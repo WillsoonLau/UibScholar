@@ -1,6 +1,6 @@
 import { FilterSheet } from "@/src/components/ui/FilterSheet";
 import { MultiSelect } from "@/src/components/ui/MultiSelect";
-import { ScreenHeader } from "@/src/components/ui/ScreenHeader";
+import { ScreenHeader as ScreenHeaderRow } from "@/src/components/ui/ScreenHeader";
 import { useT } from "@/src/context/language";
 import { STUDY_PROGRAMS } from "@/src/data/programs";
 import { useResponsive } from "@/src/hooks/use-responsive";
@@ -9,8 +9,12 @@ import { getResearchers, uniqueTopics } from "@/src/lib/search";
 import { useRouter } from "expo-router";
 import { ChevronRight, Search, SlidersHorizontal } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { FlatList, Pressable, Text, TextInput, View } from "react-native";
+import { FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+// Warna avatar mengikuti palet di Figma
+const AVATAR_COLORS = ["#FFD9A8", "#6D7489", "#1F3BB8", "#D9493A", "#182340", "#2B50E0", "#D8D0B8"];
+const avatarColor = (name: string) => AVATAR_COLORS[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % AVATAR_COLORS.length];
 
 type RoleFilter = "semua" | "dosen" | "mahasiswa";
 
@@ -129,11 +133,13 @@ export default function Peneliti() {
 
   return (
     <SafeAreaView className="flex-1 bg-white">
-      <ScreenHeader title={t("Nama Peneliti")} />
+      {/* Header putih + bayangan (Figma): judul, pencarian, chip peran */}
+      <View style={{ shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 0 }, elevation: 8, zIndex: 1 }} className="rounded-b-[3px] bg-white">
+      <ScreenHeaderRow title={t("Nama Peneliti")} flat />
 
       {/* Search Bar + Filter Icon */}
-      <View className="mx-5 mb-3 flex-row items-center gap-2.5">
-        <View className="h-12 flex-1 flex-row items-center gap-2 rounded-full border border-field bg-white px-4">
+      <View className="mx-[18px] flex-row items-center gap-[7px]">
+        <View className="h-[43px] flex-1 flex-row items-center gap-2 rounded-full border border-[#B9BCC4] bg-white px-4">
           <Search size={18} color="#1F3F6E" />
           <TextInput
             value={query}
@@ -146,7 +152,7 @@ export default function Peneliti() {
 
         <Pressable
           onPress={openModal}
-          className="h-12 w-12 items-center justify-center rounded-full border border-field bg-white active:opacity-80"
+          className="h-[43px] w-[43px] items-center justify-center rounded-full border border-[#B9BCC4] bg-white active:opacity-80"
           hitSlop={6}
         >
           <SlidersHorizontal size={18} color="#1F3F6E" />
@@ -161,7 +167,7 @@ export default function Peneliti() {
       </View>
 
       {/* Role Chip Filters */}
-      <View className="mb-3 flex-row gap-2 px-5">
+      <View className="mt-[10px] flex-row gap-[6px] px-[18px] pb-[11px]">
         {(["semua", "dosen", "mahasiswa"] as RoleFilter[]).map((role) => {
           const active = appliedFilter.role === role;
           const label = role.charAt(0).toUpperCase() + role.slice(1);
@@ -170,16 +176,19 @@ export default function Peneliti() {
               key={role}
               onPress={() => setAppliedFilter((prev) => ({ ...prev, role }))}
               style={{
+                minWidth: role === "semua" ? 100 : 74,
+                height: 35,
+                alignItems: "center",
+                justifyContent: "center",
                 paddingHorizontal: 16,
-                paddingVertical: 7,
                 borderRadius: 999,
                 borderWidth: 1,
-                borderColor: active ? "#1F3F6E" : "#D1D5DB",
+                borderColor: active ? "#1F3F6E" : "#787878",
                 backgroundColor: active ? "#1F3F6E" : "#FFFFFF",
               }}
             >
               <Text
-                className={active ? "font-poppins-semibold text-sm text-white" : "font-poppins text-sm text-primary"}
+                className={active ? "font-poppins-semibold text-[12px] text-white" : "font-poppins-semibold text-[12px] text-primary"}
               >
                 {t(label)}
               </Text>
@@ -188,6 +197,10 @@ export default function Peneliti() {
         })}
       </View>
 
+      </View>
+
+      <View className="flex-1">
+      <Image source={require("../../../assets/images/home/aurora-bg.png")} resizeMode="cover" style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} />
       {/* Researcher List */}
       <FlatList
         key={columns}
@@ -195,32 +208,32 @@ export default function Peneliti() {
         numColumns={columns}
         columnWrapperStyle={columns > 1 ? { gap: gridGap } : undefined}
         keyExtractor={(p) => p.name}
-        contentContainerClassName="gap-3 px-5 pb-10"
+        contentContainerClassName="gap-[17px] px-[27px] pb-10 pt-[11px]"
         renderItem={({ item }) => (
           <View style={gridItemWidth ? { width: gridItemWidth } : undefined}>
             <Pressable
               onPress={() =>
                 router.push({ pathname: "/peneliti/[name]", params: { name: item.name } })
               }
-              className="grow flex-row items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3 active:opacity-80"
+              className="min-h-[80px] grow flex-row items-center gap-[17px] rounded-[12px] border border-card bg-white px-4 py-3 shadow-sm active:opacity-80"
             >
-              <View className="h-11 w-11 items-center justify-center rounded-full bg-primary">
-                <Text className="font-poppins-bold text-base text-white">
+              <View className="h-[50px] w-[50px] items-center justify-center rounded-full" style={{ backgroundColor: avatarColor(item.name) }}>
+                <Text className="font-poppins-bold text-[20px] text-white">
                   {stripTitles(item.name).charAt(0).toUpperCase()}
                 </Text>
               </View>
               <View className="flex-1">
-                <Text numberOfLines={1} className="font-poppins-bold text-sm text-primary">
+                <Text numberOfLines={1} className="font-poppins-bold text-[12px] text-primary">
                   {stripTitles(item.name)}
                 </Text>
-                <Text className="font-poppins text-[11px] text-muted">
+                <Text className="font-poppins-medium text-[10px] text-meta">
                   {item.programs.map((pr) => t(pr)).join(", ")}
                 </Text>
-                <Text className="font-poppins text-[11px] text-muted">
+                <Text className="font-poppins-medium text-[10px] text-meta">
                   {t("{n} karya penelitian", { n: item.count })}
                 </Text>
               </View>
-              <ChevronRight size={18} color="#1F3F6E" />
+              <ChevronRight size={18} color="#787878" />
             </Pressable>
           </View>
         )}
@@ -230,6 +243,8 @@ export default function Peneliti() {
           </Text>
         }
       />
+
+      </View>
 
       {/* Pop-up Filter Peneliti */}
       <FilterSheet

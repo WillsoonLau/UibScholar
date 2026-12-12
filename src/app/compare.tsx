@@ -1,3 +1,4 @@
+import { Aurora } from "@/src/components/ui/Aurora";
 import { FeeBadge } from "@/src/components/ui/FeeBadge";
 import { ScreenHeader } from "@/src/components/ui/ScreenHeader";
 import { useT } from "@/src/context/language";
@@ -39,7 +40,7 @@ function IndexBox({ index, size = 40 }: { index: string; size?: number }) {
 function JournalHeaderCard({ tag, journal, onChange }: { tag: string; journal: Journal; onChange: () => void }) {
   const { t } = useT();
   return (
-    <View className="flex-1 rounded-2xl border border-line bg-white p-3 shadow-sm">
+    <View className="flex-1 rounded-[15px] border border-card bg-white p-2 shadow-sm">
       <View className="flex-row items-center gap-2">
         <IndexBox index={journal.index} size={36} />
         <View className="flex-1">
@@ -60,11 +61,11 @@ function Row({ label, a, b }: { label: string; a: string; b: string }) {
   const { t } = useT();
   const same = a === b;
   return (
-    <View className="flex-row border-b border-line/60 py-3">
+    <View className="flex-row border-b border-card py-3">
       <Text style={{ width: "26%" }} className="pr-2 font-poppins text-[11px] text-primary">
         {t(label)}
       </Text>
-      <Text className="flex-1 pr-2 font-poppins text-[11px] text-muted">{a || "-"}</Text>
+      <Text className="flex-1 pr-2 font-poppins-medium text-[10px] text-primary">{a || "-"}</Text>
       <Text className={`flex-1 font-poppins text-[11px] ${same ? "text-muted" : "font-poppins-semibold text-primary"}`}>
         {b || "-"}
       </Text>
@@ -75,7 +76,7 @@ function Row({ label, a, b }: { label: string; a: string; b: string }) {
 function CustomRow({ label, a, b }: { label: string; a: ReactNode; b: ReactNode }) {
   const { t } = useT();
   return (
-    <View className="flex-row items-start border-b border-line/60 py-3">
+    <View className="flex-row items-start border-b border-card py-3">
       <Text style={{ width: "26%" }} className="pr-2 font-poppins text-[11px] text-primary">
         {t(label)}
       </Text>
@@ -114,6 +115,7 @@ function Picker({
   const { t } = useT();
   return (
     <SafeAreaView className="flex-1 bg-surface">
+      <Aurora />
       <ScreenHeader title={title} right={right} />
       <ScrollView contentContainerClassName="gap-3 px-5 pb-10">
         {journals
@@ -170,6 +172,7 @@ export default function Compare() {
   if (loading) {
     return (
       <SafeAreaView className="flex-1 bg-surface">
+        <Aurora />
         <ScreenHeader title={t("Bandingkan Jurnal")} />
       </SafeAreaView>
     );
@@ -202,6 +205,7 @@ export default function Compare() {
 
   return (
     <SafeAreaView className="flex-1 bg-surface">
+      <Aurora />
       <ScreenHeader
         title={t("Bandingkan Jurnal")}
         right={
@@ -222,7 +226,7 @@ export default function Compare() {
           <JournalHeaderCard tag="Jurnal B" journal={jB} onChange={() => setJB(undefined)} />
         </View>
 
-        <View className="mx-5 rounded-2xl bg-white p-4">
+        <View className="mx-4 rounded-[15px] border border-card bg-white p-3">
           <View className="flex-row border-b border-line pb-2">
             <Text style={{ width: "26%" }} className="font-poppins-bold text-xs text-primary">
               {t("Atribut")}
@@ -250,7 +254,7 @@ export default function Compare() {
           <Row label="ISSN" a={jA.issn ?? "-"} b={jB.issn ?? "-"} />
         </View>
 
-        <View className="mx-5 mt-4 rounded-2xl bg-white p-4">
+        <View className="mx-4 mt-4 rounded-[15px] border border-card bg-white p-3">
           <View className="mb-3 flex-row items-center gap-2">
             <BookOpen size={15} color="#1F3F6E" />
             <Text className="font-poppins-bold text-sm text-primary">{t("Topik yang Dicakup")}</Text>
@@ -270,7 +274,7 @@ export default function Compare() {
           })()}
         </View>
 
-        <View className="mx-5 mt-4 rounded-2xl bg-white p-4">
+        <View className="mx-4 mt-4 rounded-[15px] border border-card bg-white p-3">
           <Text className="mb-3 font-poppins-bold text-sm text-primary">{t("Publikasi di Aplikasi")}</Text>
           {[
             { tag: "Jurnal A", item: jA },
